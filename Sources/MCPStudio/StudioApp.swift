@@ -26,7 +26,9 @@ struct StudioApp: App {
             CommandGroup(replacing: .newItem) {}
         }
         Settings {
-            LanguageSettings(preference: $languagePreference)
+            StudioSettings(preference: $languagePreference, showDemo: Binding(
+                get: { model.showsDemo }, set: model.setDemoVisible
+            ))
                 .environment(\.studioLanguage, language)
                 .environment(\.locale, language.locale)
         }
@@ -80,6 +82,7 @@ struct StudioWindow: View {
                     else { Label(t("Verbinden"), systemImage: "play.circle") }
                 }
                 .help(t(model.connecting ? "Verbindungsaufbau abbrechen" : model.connected ? "Verbindung trennen" : "Server verbinden"))
+                .disabled(model.profile == nil)
             }
             ToolbarItem(placement: .primaryAction) {
                 Button(action: model.refresh) { Label(t("Katalog aktualisieren"), systemImage: "arrow.clockwise") }
@@ -89,7 +92,7 @@ struct StudioWindow: View {
         .task {
             guard !started else { return }
             started = true
-            model.connect()
+            if model.profile?.isDemo == true { model.connect() }
         }
         .onDisappear { model.disconnect() }
         .sheet(item: $editor) { profile in
@@ -117,10 +120,10 @@ struct StudioWindow: View {
             }
             .padding(.horizontal, 15).padding(.vertical, 16)
 
-            List(selection: Binding(get: { Optional(model.profile.id) }, set: { id in
+            List(selection: Binding(get: { model.profile?.id }, set: { id in
                 if let profile = model.serverProfiles.first(where: { $0.id == id }) { model.select(profile) }
             })) {
-                Section(t("Demo")) { serverRow(.demo) }
+                if model.showsDemo { Section(t("Demo")) { serverRow(.demo) } }
                 if !model.profiles.isEmpty {
                     Section(t("Meine Server")) {
                         ForEach(model.profiles) { serverRow($0) }
@@ -141,14 +144,16 @@ struct StudioWindow: View {
                 .frame(width: 18)
             Text(profile.displayName(in: t)).lineLimit(1)
             Spacer(minLength: 0)
-            if profile.id == model.profile.id && model.connected {
+            if profile.id == model.profile?.id && model.connected {
                 Circle().fill(.green).frame(width: 6, height: 6)
                     .accessibilityLabel(t("Verbunden"))
             }
         }
         .tag(profile.id)
         .contextMenu {
-            if !profile.isDemo {
+            if profile.isDemo {
+                Button(t("Demo-Server ausblenden")) { model.setDemoVisible(false) }
+            } else {
                 Button(t("Profil bearbeiten …")) { openEditor(profile) }
                 Button(t("Profil entfernen …"), role: .destructive) { delete = profile }
             }
@@ -232,43 +237,51 @@ struct StudioWindow: View {
                 .background(.orange.opacity(0.08))
                 Divider()
             }
-            if model.selection == "history" {
-                HistoryView(runs: model.runs).id(model.profile.id)
+            if let profile = model.profile, model.selection == "history" {
+                HistoryView(runs: model.runs).id(profile.id)
             } else if let item = model.selectedItem {
                 OperationView(item: item, model: model).id(item.id)
+            } else if let profile = model.profile {
+                overview(profile)
             } else {
-                overview
+                ContentUnavailableView {
+                    Label(t("Keine Server"), systemImage: "network")
+                } actions: {
+                    Button(t("Server hinzufügen")) { openEditor(Profile()) }
+                        .buttonStyle(.borderedProminent)
+                    SettingsLink { Text(t("Einstellungen öffnen")) }
+                }
             }
         }
     }
 
-    private var overview: some View {
+    private func overview(_ profile: Profile) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(alignment: .top, spacing: 16) {
-                    Image(systemName: model.profile.isDemo ? "building.columns" : model.profile.transport.icon)
+                    Image(systemName: profile.isDemo ? "building.columns" : profile.transport.icon)
                         .font(.system(size: 26, weight: .medium))
                         .frame(width: 62, height: 62)
                         .foregroundStyle(Color.studioTint)
                         .background(Color.studioTint.opacity(0.11), in: .rect(cornerRadius: 13))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(model.profile.displayName(in: t)).font(.system(size: 31, weight: .semibold))
-                        Text(t(model.profile.isDemo ? "Lokale Demo · stdio" : model.profile.transport.title))
+                        Text(profile.displayName(in: t)).font(.system(size: 31, weight: .semibold))
+                        Text(t(profile.isDemo ? "Lokale Demo · stdio" : profile.transport.title))
                             .foregroundStyle(.secondary)
-                        if model.profile.usesCleartextHTTP {
+                        if profile.usesCleartextHTTP {
                             Label(t("HTTP ohne TLS"), systemImage: "lock.open")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
-                        if !model.profile.isDemo {
-                            Text(model.profile.transport == .http ? model.profile.endpoint : model.profile.executable)
+                        if !profile.isDemo {
+                            Text(profile.transport == .http ? profile.endpoint : profile.executable)
                                 .font(.system(.caption, design: .monospaced))
                                 .foregroundStyle(.secondary).textSelection(.enabled)
                         }
                     }
                     Spacer()
-                    if !model.profile.isDemo {
-                        Button(t("Profil bearbeiten …")) { openEditor(model.profile) }
+                    if !profile.isDemo {
+                        Button(t("Profil bearbeiten …")) { openEditor(profile) }
                     }
                 }
                 Divider()
@@ -333,7 +346,9 @@ struct StudioWindow: View {
                 .frame(width: 6, height: 6)
                 .accessibilityHidden(true)
             Text(t(model.connected ? "Verbunden" : model.connecting ? "Verbindet …" : "Getrennt"))
-            Text(model.profile.displayName(in: t)).foregroundStyle(.secondary)
+            if let profile = model.profile {
+                Text(profile.displayName(in: t)).foregroundStyle(.secondary)
+            }
             Spacer()
             if let version = model.information?.version {
                 Text("MCP \(version)").fontDesign(.monospaced).foregroundStyle(.secondary)

@@ -34,8 +34,9 @@ extension EnvironmentValues {
     }
 }
 
-struct LanguageSettings: View {
+struct StudioSettings: View {
     @Binding var preference: LanguagePreference
+    @Binding var showDemo: Bool
     @Environment(\.studioLanguage) private var t
 
     var body: some View {
@@ -45,6 +46,7 @@ struct LanguageSettings: View {
                     Text(option.title(in: t)).tag(option)
                 }
             }
+            Toggle(t("Demo-Server anzeigen"), isOn: $showDemo)
         }
         .padding(22)
         .frame(width: 350)

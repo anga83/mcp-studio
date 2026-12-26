@@ -36,6 +36,8 @@
 "Definition" = "Definition";
 "Deklariertes Ausgabeschema ansehen" = "Deklariertes Ausgabeschema ansehen";
 "Demo" = "Demo";
+"Demo-Server anzeigen" = "Demo-Server anzeigen";
+"Demo-Server ausblenden" = "Demo-Server ausblenden";
 "Demo-Zähler zurücksetzen" = "Demo-Zähler zurücksetzen";
 "Der Demo-Server fehlt. Starte die App aus dem gebauten App-Bundle." = "Der Demo-Server fehlt. Starte die App aus dem gebauten App-Bundle.";
 "Der Endpunkt hat keine HTTP-Antwort gesendet." = "Der Endpunkt hat keine HTTP-Antwort gesendet.";
@@ -71,6 +73,7 @@
 "Ein HTTP-Header ist ungültig, doppelt oder für das Protokoll reserviert." = "Ein HTTP-Header ist ungültig, doppelt oder für das Protokoll reserviert.";
 "Ein Katalogeintrag hat keinen gültigen Namen oder URI." = "Ein Katalogeintrag hat keinen gültigen Namen oder URI.";
 "Ein kurzer Überblick über das Stadtarchiv." = "Ein kurzer Überblick über das Stadtarchiv.";
+"Einstellungen öffnen" = "Einstellungen öffnen";
 "Einstufung laut Tool-Metadaten des Servers" = "Einstufung laut Tool-Metadaten des Servers";
 "Endpunkt" = "Endpunkt";
 "Erfolgreich" = "Erfolgreich";
@@ -101,8 +104,10 @@
 "HTTP %@ – Anmeldung abgelehnt. Prüfe Token und Header." = "HTTP %@ – Anmeldung abgelehnt. Prüfe Token und Header.";
 "HTTP %@ – Verwende die endgültige Endpunkt-URL." = "HTTP %@ – Verwende die endgültige Endpunkt-URL.";
 "HTTP %@" = "HTTP %@";
+"HTTP 405 – Die HTTP-Methode wurde abgelehnt. Prüfe den vollständigen MCP-Endpunkt." = "HTTP 405 – Die HTTP-Methode wurde abgelehnt. Prüfe den vollständigen MCP-Endpunkt.";
 "HTTP ohne TLS" = "HTTP ohne TLS";
 "HTTP-Header" = "HTTP-Header";
+"HTTPS verwenden" = "HTTPS verwenden";
 "Hinweis schließen" = "Hinweis schließen";
 "In JSON bearbeiten" = "In JSON bearbeiten";
 "JSON exportieren …" = "JSON exportieren …";
@@ -118,6 +123,7 @@
 "Katalog" = "Katalog";
 "Keine Einträge" = "Keine Einträge";
 "Keine Formularparameter" = "Keine Formularparameter";
+"Keine Server" = "Keine Server";
 "Keine Treffer" = "Keine Treffer";
 "Konfiguration" = "Konfiguration";
 "Kopieren oder exportieren" = "Kopieren oder exportieren";
@@ -213,6 +219,7 @@
 "Verbunden" = "Verbunden";
 "Verwende entweder einen Bearer-Token oder einen eigenen Authorization-Header." = "Verwende entweder einen Bearer-Token oder einen eigenen Authorization-Header.";
 "Vollständige URI" = "Vollständige URI";
+"Vollständige URL mit http:// oder https:// eingeben." = "Vollständige URL mit http:// oder https:// eingeben.";
 "Weitere %lld anzeigen" = "Weitere %lld anzeigen";
 "Weitere Eingabe erforderlich" = "Weitere Eingabe erforderlich";
 "Weitere JSON-Argumente" = "Weitere JSON-Argumente";
@@ -228,6 +235,7 @@
 "Zeile entfernen" = "Zeile entfernen";
 "Zeile hinzufügen" = "Zeile hinzufügen";
 "Zeitlimit erreicht. Der Server hat keine vollständige Antwort gesendet." = "Zeitlimit erreicht. Der Server hat keine vollständige Antwort gesendet.";
+"Zeitüberschreitung beim Verbinden mit %@ auf Port %@. Prüfe die URL und ob der Server auf diesem Port erreichbar ist." = "Zeitüberschreitung beim Verbinden mit %@ auf Port %@. Prüfe die URL und ob der Server auf diesem Port erreichbar ist.";
 "Zum Beispiel Fotografie oder 2024." = "Zum Beispiel Fotografie oder 2024.";
 "mcp-antwort.json" = "mcp-antwort.json";
 "mcp-daten.csv" = "mcp-daten.csv";

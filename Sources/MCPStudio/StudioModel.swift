@@ -19,7 +19,8 @@ struct Run: Identifiable {
 @Observable
 final class StudioModel {
     private(set) var profiles: [Profile] = []
-    private(set) var profile: Profile = .demo
+    private(set) var profile: Profile?
+    private(set) var showsDemo: Bool
     private(set) var information: ServerInformation?
     private(set) var catalog = Catalog()
     private(set) var connecting = false
@@ -38,21 +39,32 @@ final class StudioModel {
     private var generation = UUID()
 
     init() {
+        showsDemo = !UserDefaults.standard.bool(forKey: "demoServerHidden")
         do { profiles = try ProfileStorage.load() }
         catch { issue = StudioMessage("Die Serverprofile konnten nicht geladen werden. %@", error.localizedDescription) }
+        profile = showsDemo ? .demo : profiles.first
     }
 
-    var serverProfiles: [Profile] { [.demo] + profiles }
+    var serverProfiles: [Profile] { showsDemo ? [.demo] + profiles : profiles }
     var selectedItem: CatalogItem? { catalog.items.values.lazy.flatMap { $0 }.first { $0.id == selection } }
-    var runs: [Run] { history[profile.id, default: []] }
+    var runs: [Run] { profile.flatMap { history[$0.id] } ?? [] }
 
-    func select(_ newProfile: Profile) {
-        guard profile.id != newProfile.id else { return }
+    func select(_ newProfile: Profile?) {
+        guard profile?.id != newProfile?.id else { return }
         disconnect()
+        issue = nil
         profile = newProfile
         clearCatalog()
         query = ""
-        if newProfile.isDemo { connect() }
+        if newProfile?.isDemo == true { connect() }
+    }
+
+    func setDemoVisible(_ visible: Bool) {
+        guard showsDemo != visible else { return }
+        showsDemo = visible
+        UserDefaults.standard.set(!visible, forKey: "demoServerHidden")
+        if visible, profile == nil { select(.demo) }
+        if !visible, profile?.isDemo == true { select(profiles.first) }
     }
 
     func save(_ saved: Profile, credentials: Credentials) throws {
@@ -67,7 +79,7 @@ final class StudioModel {
             throw error
         }
         profiles = updated
-        if profile.id == saved.id {
+        if profile?.id == saved.id {
             disconnect()
             profile = saved
             clearCatalog()
@@ -83,16 +95,15 @@ final class StudioModel {
             try ProfileStorage.save(remaining)
             profiles = remaining
             history.removeValue(forKey: removed.id)
-            if profile.id == removed.id { select(.demo) }
+            if profile?.id == removed.id { select(serverProfiles.first) }
         } catch { issue = .error(error) }
     }
 
     func connect() {
-        guard !connected, !connecting else { return }
+        guard let current = profile, !connected, !connecting else { return }
         connecting = true
         issue = nil
         clearCatalog()
-        let current = profile
         let language = self.language
         if current.isDemo { demoConnectionLanguage = language }
         let generation = self.generation
@@ -117,7 +128,7 @@ final class StudioModel {
                 await candidate?.close()
                 guard self.generation == generation else { return }
                 self.connecting = false
-                if !(error is CancellationError) { self.issue = .error(error) }
+                if !(error is CancellationError) { self.issue = current.connectionIssue(error) }
             }
         }
     }
@@ -159,7 +170,7 @@ final class StudioModel {
     }
 
     func run(_ item: CatalogItem, arguments: [String: JSON], uri: String?) {
-        guard let session, runningItem == nil else { return }
+        guard let session, let profile, runningItem == nil else { return }
         let generation = self.generation
         let serverID = profile.id
         runningItem = item
@@ -220,7 +231,7 @@ final class StudioModel {
     }
 
     private func updateDemoLanguage() {
-        guard profile.isDemo, (connected || connecting), runningItem == nil, demoConnectionLanguage != language else { return }
+        guard profile?.isDemo == true, (connected || connecting), runningItem == nil, demoConnectionLanguage != language else { return }
         let previousSelection = selection
         disconnect()
         connect()

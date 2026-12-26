@@ -35,6 +35,7 @@ public enum MCPFailure: LocalizedError, Sendable {
             switch code {
             case 401, 403: StudioMessage("HTTP %@ – Anmeldung abgelehnt. Prüfe Token und Header.", String(code))
             case 300..<400: StudioMessage("HTTP %@ – Verwende die endgültige Endpunkt-URL.", String(code))
+            case 405: "HTTP 405 – Die HTTP-Methode wurde abgelehnt. Prüfe den vollständigen MCP-Endpunkt."
             default: StudioMessage("HTTP %@", String(code) + (body?["error"]?["message"]?.string.map { " – " + $0 } ?? ""))
             }
         case .remote(let response):
@@ -54,7 +55,7 @@ public enum MCPFailure: LocalizedError, Sendable {
 public enum MCPVersion {
     public static let modern = "2026-07-28"
     public static let legacy = ["2025-11-25", "2025-06-18", "2025-03-26"]
-    public static let clientInfo: JSON = .object(["name": .string("MCP Studio"), "version": .string("1.1.0")])
+    public static let clientInfo: JSON = .object(["name": .string("MCP Studio"), "version": .string("1.1.1")])
 }
 
 public enum CatalogKind: String, CaseIterable, Identifiable, Sendable {

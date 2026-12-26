@@ -170,6 +170,7 @@ public actor MCPSession {
             reply = try await wire.exchange(message, context: context, timeout: timeout)
         } catch let error as URLError {
             if Task.isCancelled || error.code == .cancelled { throw CancellationError() }
+            if error.code == .timedOut { throw MCPFailure.timeout }
             throw MCPFailure.network(StudioMessage("Netzwerkfehler: %@", error.localizedDescription))
         }
         try Task.checkCancellation()

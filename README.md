@@ -15,7 +15,7 @@ open "dist/MCP Studio.app"
 
 The build produces a locally ad-hoc signed app for the build machine’s architecture. The app bundle includes a local demo server. Run the tests with `swift test`.
 
-The **Build macOS app** workflow runs on pushes to `main`, on pull requests, and on demand. After a successful run, download the **MCP-Studio-macOS-arm64.zip** ZIP artifact in GitHub **Actions** to get the Apple Silicon app.
+The **Build macOS app** workflow runs on pushes to `main`, version tags, pull requests, and on demand. After a successful run, download the **MCP-Studio-macOS-arm64.zip** ZIP artifact in GitHub **Actions** to get the Apple Silicon app. Pushing a `v*` tag also publishes the ZIP as a GitHub Release.
 
 ## Explore a server
 
@@ -25,7 +25,7 @@ The **Build macOS app** workflow runs on pushes to `main`, on pull requests, and
 4. Choose a catalog entry. For tools, switch between the form and JSON editor. The app displays the server’s annotations about possible effects. The run button sends the tool call regardless of that classification.
 5. Switch between **Schema** and **JSON** in the response. The response menu offers copying, JSON export, and CSV export for flat data sets. Session history is kept until the app quits.
 
-The app selects German or English from your preferred system languages and falls back to English. Choose a language or follow the system under **MCP Studio → Settings → Language**.
+The app selects German or English from your preferred system languages and falls back to English. Choose a language or follow the system under **MCP Studio → Settings → Language**. To hide City Archive, use its context menu. Restore it with **Show demo server** in Settings.
 
 Server profiles are stored in local app preferences. Bearer tokens, HTTP header values, and environment variable values are stored in the macOS Keychain. Pass credentials for local servers through environment variables because command arguments are stored with the profile.
 

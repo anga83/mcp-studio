@@ -36,6 +36,8 @@
 "Definition" = "Definition";
 "Deklariertes Ausgabeschema ansehen" = "Show declared output schema";
 "Demo" = "Demo";
+"Demo-Server anzeigen" = "Show demo server";
+"Demo-Server ausblenden" = "Hide demo server";
 "Demo-Zähler zurücksetzen" = "Reset demo counter";
 "Der Demo-Server fehlt. Starte die App aus dem gebauten App-Bundle." = "The demo server is missing. Launch the app from the built app bundle.";
 "Der Endpunkt hat keine HTTP-Antwort gesendet." = "The endpoint did not return an HTTP response.";
@@ -71,6 +73,7 @@
 "Ein HTTP-Header ist ungültig, doppelt oder für das Protokoll reserviert." = "An HTTP header is invalid, duplicated, or reserved by the protocol.";
 "Ein Katalogeintrag hat keinen gültigen Namen oder URI." = "A catalog entry is missing a valid name or URI.";
 "Ein kurzer Überblick über das Stadtarchiv." = "A short overview of the city archive.";
+"Einstellungen öffnen" = "Open Settings";
 "Einstufung laut Tool-Metadaten des Servers" = "Classification from the server’s tool metadata";
 "Endpunkt" = "Endpoint";
 "Erfolgreich" = "Succeeded";
@@ -101,8 +104,10 @@
 "HTTP %@ – Anmeldung abgelehnt. Prüfe Token und Header." = "HTTP %@ – Authentication failed. Check the token and headers.";
 "HTTP %@ – Verwende die endgültige Endpunkt-URL." = "HTTP %@ – Use the final endpoint URL.";
 "HTTP %@" = "HTTP %@";
+"HTTP 405 – Die HTTP-Methode wurde abgelehnt. Prüfe den vollständigen MCP-Endpunkt." = "HTTP 405 – The server rejected the HTTP method. Check the full MCP endpoint URL.";
 "HTTP ohne TLS" = "HTTP without TLS";
 "HTTP-Header" = "HTTP headers";
+"HTTPS verwenden" = "Use HTTPS";
 "Hinweis schließen" = "Dismiss notice";
 "In JSON bearbeiten" = "Edit as JSON";
 "JSON exportieren …" = "Export JSON …";
@@ -118,6 +123,7 @@
 "Katalog" = "Catalog";
 "Keine Einträge" = "No entries";
 "Keine Formularparameter" = "No form parameters";
+"Keine Server" = "No servers";
 "Keine Treffer" = "No matches";
 "Konfiguration" = "Configuration";
 "Kopieren oder exportieren" = "Copy or export";
@@ -213,6 +219,7 @@
 "Verbunden" = "Connected";
 "Verwende entweder einen Bearer-Token oder einen eigenen Authorization-Header." = "Use either a bearer token or a custom Authorization header.";
 "Vollständige URI" = "Complete URI";
+"Vollständige URL mit http:// oder https:// eingeben." = "Enter the full URL with http:// or https://.";
 "Weitere %lld anzeigen" = "Show %lld more";
 "Weitere Eingabe erforderlich" = "Additional input required";
 "Weitere JSON-Argumente" = "Additional JSON arguments";
@@ -228,6 +235,7 @@
 "Zeile entfernen" = "Remove row";
 "Zeile hinzufügen" = "Add row";
 "Zeitlimit erreicht. Der Server hat keine vollständige Antwort gesendet." = "Timed out. The server did not send a complete response.";
+"Zeitüberschreitung beim Verbinden mit %@ auf Port %@. Prüfe die URL und ob der Server auf diesem Port erreichbar ist." = "Connection to %@ on port %@ timed out. Check the URL and whether the server is reachable on that port.";
 "Zum Beispiel Fotografie oder 2024." = "For example, photography or 2024.";
 "mcp-antwort.json" = "mcp-response.json";
 "mcp-daten.csv" = "mcp-data.csv";

@@ -25,7 +25,7 @@ Der Workflow **Build macOS app** läuft bei Pushes auf `main`, für Pull Request
 4. Wähle einen Katalogeintrag. Bei Tools kannst du zwischen Formular und JSON-Editor wechseln. Informationen zu möglichen Auswirkungen stammen aus der Tool-Beschreibung des Servers. Der Ausführen-Button sendet den Aufruf unabhängig von dieser Einstufung.
 5. Wechsle im Ergebnis zwischen **Schema** und **JSON**. Das Menü am Ergebnis bietet Kopieren, JSON-Export und für flache Datensätze CSV. Der Sitzungsverlauf bleibt bis zum Beenden der App verfügbar.
 
-Die App wählt Deutsch oder Englisch anhand der bevorzugten Systemsprachen. Sind beide nicht aufgeführt, startet sie auf Englisch. Unter **MCP Studio → Einstellungen → Sprache** kannst du Deutsch, Englisch oder die Systemsprache auswählen.
+Die App wählt Deutsch oder Englisch anhand der bevorzugten Systemsprachen. Sind beide nicht aufgeführt, startet sie auf Englisch. Unter **MCP Studio → Einstellungen → Sprache** kannst du Deutsch, Englisch oder die Systemsprache auswählen. Über das Kontextmenü des Stadtarchivs lässt sich der Demo-Server ausblenden. Unter **Einstellungen → Demo-Server anzeigen** kannst du ihn wiederherstellen.
 
 Serverprofile liegen in den lokalen App-Einstellungen. Bearer-Token, Headerwerte und Werte von Umgebungsvariablen liegen im macOS-Schlüsselbund. Zugangsdaten für lokale Server gehören in Umgebungsvariablen, da Argumente als Teil des Profils gespeichert werden.
 

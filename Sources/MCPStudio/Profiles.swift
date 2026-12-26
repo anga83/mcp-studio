@@ -30,6 +30,22 @@ struct Profile: Codable, Identifiable, Equatable {
         transport == .http && URLComponents(string: endpoint)?.scheme?.lowercased() == "http"
     }
 
+    var httpsEndpoint: String? {
+        guard usesCleartextHTTP, var url = URLComponents(string: endpoint),
+              let host = url.host, !host.isEmpty else { return nil }
+        url.scheme = "https"
+        if url.port == 80 { url.port = nil }
+        return url.string
+    }
+
+    func connectionIssue(_ error: any Error) -> StudioMessage {
+        guard case .timeout? = error as? MCPFailure, transport == .http,
+              let url = URLComponents(string: endpoint), let host = url.host else { return .error(error) }
+        let port = url.port ?? (url.scheme?.lowercased() == "https" ? 443 : 80)
+        return StudioMessage("Zeitüberschreitung beim Verbinden mit %@ auf Port %@. Prüfe die URL und ob der Server auf diesem Port erreichbar ist.",
+                             host, String(port))
+    }
+
     func session(secrets: Credentials, language: StudioLanguage) throws -> MCPSession {
         if isDemo {
             guard let executable = Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("MCPDemo"),

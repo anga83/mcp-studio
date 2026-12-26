@@ -8,7 +8,7 @@ let t = arguments.first { $0.hasPrefix("--language=") }
 let modern = legacyVersion == nil
 let version = legacyVersion ?? MCPVersion.modern
 let capabilities: JSON = .object(["tools": .object([:]), "resources": .object([:]), "prompts": .object([:])])
-let identity: JSON = .object(["name": .string(t("Stadtarchiv")), "version": .string("1.1.0")])
+let identity: JSON = .object(["name": .string(t("Stadtarchiv")), "version": .string("1.1.1")])
 let instructions: JSON = .string(t("Dieses Stadtarchiv enthält fiktive Ausstellungen. Suche nach Fotografie, öffne einen Katalogeintrag oder lade einen Prompt als Beispiel."))
 
 func json(_ text: String) -> JSON {

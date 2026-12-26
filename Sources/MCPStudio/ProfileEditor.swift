@@ -33,7 +33,16 @@ struct ProfileEditor: View {
                 if profile.transport == .http {
                     TextField(t("Endpunkt"), text: $profile.endpoint, prompt: Text("https://server.example/mcp"))
                     if profile.usesCleartextHTTP {
-                        Label(t("Diese URL verwendet HTTP ohne TLS."), systemImage: "lock.open")
+                        HStack {
+                            Label(t("Diese URL verwendet HTTP ohne TLS."), systemImage: "lock.open")
+                                .font(.caption).foregroundStyle(.secondary)
+                            if let https = profile.httpsEndpoint {
+                                Spacer()
+                                Button(t("HTTPS verwenden")) { profile.endpoint = https }
+                            }
+                        }
+                    } else {
+                        Text(t("Vollständige URL mit http:// oder https:// eingeben."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     SecureField(t("Bearer-Token"), text: $token, prompt: Text(t("Optional")))
