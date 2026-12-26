@@ -6,18 +6,29 @@ MCP Studio is a native macOS app for exploring and trying out MCP servers. It sh
 
 ![MCP Studio screenshot](.github/screenshot.jpg)
 
-## Build and run
+## Features
 
-You need macOS 14 or later and the Xcode Command Line Tools with Swift 6. From the project directory:
+- Explore tools, resources, resource templates, and prompts without an LLM.
+- Connect to local servers over stdio or remote servers over Streamable HTTP.
+- Call tools using a form or JSON editor, inspect responses, and export results.
+- Try the included City Archive demo server and use the app in English or German.
+
+## Getting started
+
+MCP Studio requires macOS 14 or later. Check [Releases](https://github.com/anga83/mcp-studio/releases) for available downloads, or build the app from source below.
+
+## Build from source
+
+Install the Xcode Command Line Tools with Swift 6, then clone the repository and build the app:
 
 ```sh
+git clone https://github.com/anga83/mcp-studio.git
+cd mcp-studio
 ./scripts/build-app.sh
 open "dist/MCP Studio.app"
 ```
 
 The build produces a locally ad-hoc signed app for the build machine’s architecture. The app bundle includes a local demo server. Run the tests with `swift test`.
-
-The **Build macOS app** workflow runs on pushes to `main`, version tags, pull requests, and on demand. After a successful run, download the **MCP-Studio-macOS-arm64.zip** ZIP artifact in GitHub **Actions** to get the Apple Silicon app. Pushing a `v*` tag also publishes the ZIP as a GitHub Release.
 
 ## Explore a server
 
