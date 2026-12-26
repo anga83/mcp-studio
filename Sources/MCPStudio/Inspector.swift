@@ -47,14 +47,17 @@ struct Inspector: View {
             }
             .padding(.horizontal, 10).padding(.vertical, 7)
             Divider()
-            ScrollView([.vertical, .horizontal]) {
-                if mode == .json {
+            if mode == .json {
+                ScrollView([.vertical, .horizontal]) {
                     Text(raw.text())
                         .font(.system(.callout, design: .monospaced))
                         .textSelection(.enabled)
                         .padding(10)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
+                }
+                .frame(minHeight: minimum, maxHeight: .infinity)
+            } else {
+                ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(previews) { preview in
                             previewCard(preview)
@@ -64,8 +67,8 @@ struct Inspector: View {
                     .padding(9)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .frame(minHeight: minimum, maxHeight: .infinity)
             }
-            .frame(minHeight: minimum, maxHeight: .infinity)
         }
         .background(Color.studioSurface)
         .alert(t("Export fehlgeschlagen"), isPresented: Binding(get: { exportError != nil }, set: {
@@ -163,7 +166,7 @@ private struct JSONTree: View {
             }
             .contextMenu { copyAction }
         } else {
-            row(summary: String((value.string ?? value.text(pretty: false)).prefix(1_000)))
+            row(summary: value.string ?? value.text(pretty: false))
                 .padding(.leading, 15)
                 .contextMenu { copyAction }
         }
@@ -179,16 +182,18 @@ private struct JSONTree: View {
         HStack(spacing: 8) {
             Text(name)
                 .font(.system(.callout, design: .monospaced).weight(.medium))
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
             Text(t(value.type))
                 .font(.system(.caption2, design: .monospaced))
                 .foregroundStyle(Color.studioTint)
                 .padding(.horizontal, 5).padding(.vertical, 2)
                 .background(Color.studioTint.opacity(0.10), in: .rect(cornerRadius: 3))
+                .fixedSize(horizontal: true, vertical: false)
             Text(summary)
                 .font(.system(.callout, design: .monospaced))
                 .foregroundStyle(.secondary)
-                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
         }
         .padding(.vertical, 2)
