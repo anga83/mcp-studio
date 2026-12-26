@@ -63,7 +63,7 @@ struct MCPTests {
         #expect(promptResult.payload.array?.first?["content"]?["text"]?.string?.contains("Lichtspuren") == true)
     }
 
-    @Test(arguments: ["modern", "legacy"])
+    @Test(arguments: ["modern", "legacy", "legacy-json-rpc-error"])
     func http(era: String) async throws {
         let fixture = try Fixture()
         defer { fixture.stop() }

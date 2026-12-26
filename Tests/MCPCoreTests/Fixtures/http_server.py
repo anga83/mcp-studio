@@ -71,7 +71,8 @@ class Handler(BaseHTTPRequestHandler):
 
         if method == "server/discover":
             if not is_modern:
-                error(400, -32601, "Unknown method")
+                discovery_status = 200 if self.path == "/legacy-json-rpc-error" else 400
+                error(discovery_status, -32601, "Unknown method")
                 return
             result = {
                 "resultType": "complete",

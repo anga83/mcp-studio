@@ -53,7 +53,8 @@ public actor MCPSession {
         let code = failure.envelope?["error"]?["code"]?.integer
         if let code, (-32029 ... -32020).contains(code) { return false }
         switch failure {
-        case .timeout, .remote: return stdio
+        case .timeout: return stdio
+        case .remote: return stdio || code == -32601
         case .http(let status, let body):
             return status == 400
                 || ((status == 404 || status == 405) && body?["error"]?["code"]?.integer == nil)
