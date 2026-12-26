@@ -40,10 +40,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
+          name: MCP-Studio-macOS-arm64.zip
           path: release
+          skip-decompress: true
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
-        run: gh release create "$RELEASE_TAG" release/*/*.zip --generate-notes
+        run: gh release create "$RELEASE_TAG" release/MCP-Studio-macOS-arm64.zip --generate-notes
