@@ -55,7 +55,7 @@ public enum MCPFailure: LocalizedError, Sendable {
 public enum MCPVersion {
     public static let modern = "2026-07-28"
     public static let legacy = ["2025-11-25", "2025-06-18", "2025-03-26"]
-    public static let clientInfo: JSON = .object(["name": .string("MCP Studio"), "version": .string("1.1.1")])
+    public static let clientInfo: JSON = .object(["name": .string("MCP Studio"), "version": .string("1.1.2")])
 }
 
 public enum CatalogKind: String, CaseIterable, Identifiable, Sendable {
