@@ -3,13 +3,14 @@ import MCPCore
 import SwiftUI
 
 struct ProfileEditor: View {
+    @Environment(\.studioLanguage) private var t
     @Environment(\.dismiss) private var dismiss
     @StudioState private var profile: Profile
     @StudioState private var token: String
     @StudioState private var headers: [SecretField]
     @StudioState private var variables: [SecretField]
     @StudioState private var arguments: String
-    @StudioState private var error: String?
+    @StudioState private var error: StudioMessage?
     let onSave: (Profile, Credentials) throws -> Void
 
     init(profile: Profile, credentials: Credentials, onSave: @escaping (Profile, Credentials) throws -> Void) {
@@ -23,45 +24,49 @@ struct ProfileEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Serverprofil").font(.title2.weight(.semibold))
+            Text(t("Serverprofil")).font(.title2.weight(.semibold))
             Form {
-                TextField("Name", text: $profile.name)
-                Picker("Verbindung", selection: $profile.transport) {
-                    ForEach(Transport.allCases) { Text($0.title).tag($0) }
+                TextField(t("Name"), text: $profile.name)
+                Picker(t("Verbindung"), selection: $profile.transport) {
+                    ForEach(Transport.allCases) { Text(t($0.title)).tag($0) }
                 }
                 if profile.transport == .http {
-                    TextField("Endpunkt", text: $profile.endpoint, prompt: Text("https://server.example/mcp"))
-                    SecureField("Bearer-Token", text: $token, prompt: Text("Optional"))
-                    SecretFields(title: "HTTP-Header", placeholder: "X-API-Key", fields: $headers)
+                    TextField(t("Endpunkt"), text: $profile.endpoint, prompt: Text("https://server.example/mcp"))
+                    if profile.usesCleartextHTTP {
+                        Label(t("Diese URL verwendet HTTP ohne TLS."), systemImage: "lock.open")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    SecureField(t("Bearer-Token"), text: $token, prompt: Text(t("Optional")))
+                    SecretFields(title: t("HTTP-Header"), placeholder: "X-API-Key", fields: $headers)
                 } else {
                     HStack {
-                        TextField("Programm", text: $profile.executable, prompt: Text("/absoluter/pfad/zum/server"))
-                        Button("Auswählen …") { choose(directory: false) }
+                        TextField(t("Programm"), text: $profile.executable, prompt: Text(t("/absoluter/pfad/zum/server")))
+                        Button(t("Auswählen …")) { choose(directory: false) }
                     }
                     HStack {
-                        TextField("Arbeitsverzeichnis", text: $profile.directory, prompt: Text("Optional"))
-                        Button("Auswählen …") { choose(directory: true) }
+                        TextField(t("Arbeitsverzeichnis"), text: $profile.directory, prompt: Text(t("Optional")))
+                        Button(t("Auswählen …")) { choose(directory: true) }
                     }
-                    LabeledContent("Argumente") {
+                    LabeledContent(t("Argumente")) {
                         VStack(alignment: .leading) {
                             TextEditor(text: $arguments).font(.system(.body, design: .monospaced))
-                                .frame(height: 66).accessibilityLabel("Argumente")
-                            Text("Ein Argument pro Zeile.").font(.caption).foregroundStyle(.secondary)
+                                .frame(height: 66).accessibilityLabel(t("Argumente"))
+                            Text(t("Ein Argument pro Zeile.")).font(.caption).foregroundStyle(.secondary)
                         }
                     }
-                    SecretFields(title: "Umgebungsvariablen", placeholder: "API_KEY", fields: $variables)
+                    SecretFields(title: t("Umgebungsvariablen"), placeholder: "API_KEY", fields: $variables)
                 }
             }
             .formStyle(.grouped)
             .frame(minHeight: 275)
             if let error {
-                Label(error, systemImage: "exclamationmark.circle").foregroundStyle(.orange)
+                Label(error.resolved(in: t), systemImage: "exclamationmark.circle").foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Spacer()
-                Button("Abbrechen") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Speichern und verbinden", action: save)
+                Button(t("Abbrechen")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(t("Speichern und verbinden"), action: save)
                     .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
                     .disabled(profile.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
@@ -103,7 +108,7 @@ struct ProfileEditor: View {
             }
             try onSave(profile, secrets)
             dismiss()
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = .error(error) }
     }
 
     private func dictionary(_ fields: [SecretField], caseInsensitive: Bool) throws -> [String: String] {
@@ -133,6 +138,7 @@ private struct SecretField: Identifiable {
 }
 
 private struct SecretFields: View {
+    @Environment(\.studioLanguage) private var t
     let title: String
     let placeholder: String
     @Binding var fields: [SecretField]
@@ -142,13 +148,13 @@ private struct SecretFields: View {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach($fields) { $field in
                     HStack {
-                        TextField("Name", text: $field.key, prompt: Text(placeholder))
-                        SecureField("Wert", text: $field.value)
+                        TextField(t("Name"), text: $field.key, prompt: Text(placeholder))
+                        SecureField(t("Wert"), text: $field.value)
                         Button { fields.removeAll { $0.id == field.id } } label: { Image(systemName: "minus.circle") }
-                            .buttonStyle(.borderless).accessibilityLabel("Zeile entfernen")
+                            .buttonStyle(.borderless).accessibilityLabel(t("Zeile entfernen"))
                     }
                 }
-                Button { fields.append(SecretField()) } label: { Label("Zeile hinzufügen", systemImage: "plus.circle") }
+                Button { fields.append(SecretField()) } label: { Label(t("Zeile hinzufügen"), systemImage: "plus.circle") }
                     .buttonStyle(.borderless)
             }
         }

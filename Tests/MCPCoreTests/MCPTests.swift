@@ -11,7 +11,7 @@ struct MCPTests {
         }
         let demo = directory.appendingPathComponent("MCPDemo")
         try #require(FileManager.default.isExecutableFile(atPath: demo.path), "SwiftPM did not build the MCPDemo fixture")
-        let session = try MCPSession(executable: demo, arguments: version == MCPVersion.modern ? [] : [version])
+        let session = try MCPSession(executable: demo, arguments: ["--language=de"] + (version == MCPVersion.modern ? [] : [version]))
         do {
             try await exerciseDemo(session, version: version)
         } catch {
@@ -82,7 +82,7 @@ struct MCPTests {
         let information = try await session.connect()
         #expect(information.version == (era == "modern" ? MCPVersion.modern : MCPVersion.legacy[0]))
         let catalog = try await session.catalog()
-        #expect(catalog.failures[.resources]?.contains("Fixture resource catalog failure") == true)
+        #expect(catalog.failures[.resources]?.resolved(in: .english).contains("Fixture resource catalog failure") == true)
         let item = try #require(catalog.items[.tools]?.first)
         let request = try await session.operation(for: item, arguments: ["nested": .object(["label": .string("Köln")])])
         let answer = try await session.perform(request, for: item)
@@ -125,10 +125,32 @@ struct MCPTests {
         #expect(rows.csv == "\"b\",\"x\"\r\n\"a,b\",\"'=1+1\"\r\n\"\",\"-3\"\r\n")
     }
 
-    @Test
-    func rejectsNonLoopbackCleartext() throws {
-        let url = try #require(URL(string: "http://example.test/mcp"))
+    @Test(arguments: [
+        "http://archive.example.test:8080/mcp",
+        "http://100.64.0.10:8080/mcp",
+        "http://[fd7a:115c:a1e0::10]:8080/mcp",
+        "https://archive.example.test/mcp"
+    ])
+    func acceptsRemoteHTTPEndpoints(address: String) throws {
+        let url = try #require(URL(string: address))
+        _ = try MCPSession(endpoint: url)
+    }
+
+    @Test(arguments: ["ftp://host/mcp", "/mcp", "http://user:pass@host/mcp", "http://host/mcp#fragment"])
+    func rejectsInvalidHTTPEndpoints(address: String) throws {
+        let url = try #require(URL(string: address))
         #expect(throws: MCPFailure.self) { try MCPSession(endpoint: url) }
+    }
+
+    @Test
+    func localizationAndSystemFallback() {
+        #expect(StudioLanguage.system(preferredLanguages: ["fr-CA", "de-CH", "en-US"]) == .german)
+        #expect(StudioLanguage.system(preferredLanguages: ["en-GB", "de-DE"]) == .english)
+        #expect(StudioLanguage.system(preferredLanguages: ["fr-FR"]) == .english)
+        #expect(StudioLanguage.english("Sitzungsverlauf") == "Session history")
+        #expect(StudioLanguage.german("Sitzungsverlauf") == "Sitzungsverlauf")
+        #expect(MCPFailure.http(401, nil).message.resolved(in: .english) == "HTTP 401 – Authentication failed. Check the token and headers.")
+        #expect(StudioLanguage.english("%lld Einträge", 3) == "3 entries")
     }
 }
 

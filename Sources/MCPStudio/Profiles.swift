@@ -22,13 +22,21 @@ struct Profile: Codable, Identifiable, Equatable {
                               name: "Stadtarchiv", transport: .stdio)
     var isDemo: Bool { id == Self.demo.id }
 
-    func session(secrets: Credentials) throws -> MCPSession {
+    func displayName(in language: StudioLanguage) -> String {
+        isDemo ? language(name) : name
+    }
+
+    var usesCleartextHTTP: Bool {
+        transport == .http && URLComponents(string: endpoint)?.scheme?.lowercased() == "http"
+    }
+
+    func session(secrets: Credentials, language: StudioLanguage) throws -> MCPSession {
         if isDemo {
             guard let executable = Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("MCPDemo"),
                   FileManager.default.isExecutableFile(atPath: executable.path) else {
                 throw MCPFailure.configuration("Der Demo-Server fehlt. Starte die App aus dem gebauten App-Bundle.")
             }
-            return try MCPSession(executable: executable)
+            return try MCPSession(executable: executable, arguments: ["--language=" + language.rawValue])
         }
         switch transport {
         case .http:
@@ -111,7 +119,7 @@ enum ProfileStorage {
     private static func check(_ status: OSStatus) throws {
         guard status == errSecSuccess else {
             let message = SecCopyErrorMessageString(status, nil) as String? ?? String(status)
-            throw MCPFailure.configuration("Schlüsselbund: \(message)")
+            throw MCPFailure.configuration(StudioMessage("Schlüsselbund: %@", message))
         }
     }
 }

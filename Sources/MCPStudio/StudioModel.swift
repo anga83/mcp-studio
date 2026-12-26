@@ -11,7 +11,7 @@ struct Run: Identifiable {
     let response: JSON?
     let payload: JSON?
     let category: String?
-    let message: String?
+    let message: StudioMessage?
     let cancelled: Bool
 }
 
@@ -29,15 +29,17 @@ final class StudioModel {
     private(set) var history: [UUID: [Run]] = [:]
     var selection: String? = "overview"
     var query = ""
-    var issue: String?
+    var issue: StudioMessage?
     private var session: MCPSession?
     private var connectionTask: Task<Void, Never>?
     private var runTask: Task<Void, Never>?
+    private var language: StudioLanguage = .system()
+    private var demoConnectionLanguage: StudioLanguage?
     private var generation = UUID()
 
     init() {
         do { profiles = try ProfileStorage.load() }
-        catch { issue = "Die Serverprofile konnten nicht geladen werden. \(error.localizedDescription)" }
+        catch { issue = StudioMessage("Die Serverprofile konnten nicht geladen werden. %@", error.localizedDescription) }
     }
 
     var serverProfiles: [Profile] { [.demo] + profiles }
@@ -82,7 +84,7 @@ final class StudioModel {
             profiles = remaining
             history.removeValue(forKey: removed.id)
             if profile.id == removed.id { select(.demo) }
-        } catch { issue = error.localizedDescription }
+        } catch { issue = .error(error) }
     }
 
     func connect() {
@@ -91,13 +93,15 @@ final class StudioModel {
         issue = nil
         clearCatalog()
         let current = profile
+        let language = self.language
+        if current.isDemo { demoConnectionLanguage = language }
         let generation = self.generation
         connectionTask = Task { [weak self] in
             guard let self else { return }
             var candidate: MCPSession?
             do {
                 let secrets = current.isDemo ? Credentials() : try ProfileStorage.credentials(current.id)
-                let wire = try current.session(secrets: secrets)
+                let wire = try current.session(secrets: secrets, language: language)
                 candidate = wire
                 try Task.checkCancellation()
                 let information = try await wire.connect()
@@ -113,7 +117,7 @@ final class StudioModel {
                 await candidate?.close()
                 guard self.generation == generation else { return }
                 self.connecting = false
-                if !(error is CancellationError) { self.issue = error.localizedDescription }
+                if !(error is CancellationError) { self.issue = .error(error) }
             }
         }
     }
@@ -149,7 +153,7 @@ final class StudioModel {
                 if selectedItem == nil && selection != "history" { selection = "overview" }
             } catch is CancellationError {
             } catch {
-                if self.generation == generation { issue = error.localizedDescription }
+                if self.generation == generation { issue = .error(error) }
             }
         }
     }
@@ -165,7 +169,7 @@ final class StudioModel {
             var response: JSON?
             var payload: JSON?
             var category: String?
-            var message: String?
+            var message: StudioMessage?
             var cancelled = false
             do {
                 let body = try await session.operation(for: item, arguments: arguments, uri: uri)
@@ -190,7 +194,7 @@ final class StudioModel {
                 response = failure?.envelope
                 payload = response?["error"] ?? response
                 category = failure?.kind ?? "Anfrage"
-                message = error.localizedDescription
+                message = .error(error)
                 if connectionEnded(failure), self.generation == generation {
                     issue = message
                     disconnect()
@@ -203,8 +207,24 @@ final class StudioModel {
             } else if request == nil, !cancelled, self.generation == generation {
                 issue = message
             }
-            if self.generation == generation { runningItem = nil }
+            if self.generation == generation {
+                runningItem = nil
+                updateDemoLanguage()
+            }
         }
+    }
+
+    func setLanguage(_ language: StudioLanguage) {
+        self.language = language
+        updateDemoLanguage()
+    }
+
+    private func updateDemoLanguage() {
+        guard profile.isDemo, (connected || connecting), runningItem == nil, demoConnectionLanguage != language else { return }
+        let previousSelection = selection
+        disconnect()
+        connect()
+        selection = previousSelection
     }
 
     func cancelRun() { runTask?.cancel() }

@@ -4,6 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct Inspector: View {
+    @Environment(\.studioLanguage) private var t
     private enum Mode: String, CaseIterable, Identifiable {
         case schema = "Schema", json = "JSON"
         var id: String { rawValue }
@@ -20,29 +21,29 @@ struct Inspector: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Picker("Datenansicht", selection: $mode) {
-                    ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
+                Picker(t("Datenansicht"), selection: $mode) {
+                    ForEach(Mode.allCases) { Text(t($0.rawValue)).tag($0) }
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
                 .fixedSize()
                 Spacer()
                 if !feedback.isEmpty {
-                    Text(feedback).font(.caption).foregroundStyle(.secondary)
+                    Text(t(feedback)).font(.caption).foregroundStyle(.secondary)
                 }
                 Menu {
-                    Button("Ansicht kopieren") { copy(mode == .json ? raw.text() : payload.text()) }
-                    Button("JSON exportieren …") { export(raw.text(), type: .json, name: "mcp-antwort.json") }
+                    Button(t("Ansicht kopieren")) { copy(mode == .json ? raw.text() : payload.text()) }
+                    Button(t("JSON exportieren …")) { export(raw.text(), type: .json, name: t("mcp-antwort.json")) }
                     ForEach(csvOptions, id: \.name) { option in
-                        Button(option.name.isEmpty ? "CSV exportieren …" : "\(option.name) als CSV exportieren …") {
-                            export(option.data, type: .commaSeparatedText, name: "mcp-daten.csv")
+                        Button(option.name.isEmpty ? t("CSV exportieren …") : t("%@ als CSV exportieren …", option.name)) {
+                            export(option.data, type: .commaSeparatedText, name: t("mcp-daten.csv"))
                         }
                     }
-                } label: { Label("Datenaktionen", systemImage: "ellipsis.circle") }
+                } label: { Label(t("Datenaktionen"), systemImage: "ellipsis.circle") }
                 .labelStyle(.iconOnly)
                 .menuStyle(.borderlessButton)
                 .fixedSize()
-                .help("Kopieren oder exportieren")
+                .help(t("Kopieren oder exportieren"))
             }
             .padding(.horizontal, 10).padding(.vertical, 7)
             Divider()
@@ -58,7 +59,7 @@ struct Inspector: View {
                         ForEach(previews) { preview in
                             previewCard(preview)
                         }
-                        JSONTree(name: "Ergebnis", value: payload, expanded: true)
+                        JSONTree(name: t("Ergebnis"), value: payload, expanded: true)
                     }
                     .padding(9)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -67,7 +68,7 @@ struct Inspector: View {
             .frame(minHeight: minimum, maxHeight: .infinity)
         }
         .background(Color.studioSurface)
-        .alert("Export fehlgeschlagen", isPresented: Binding(get: { exportError != nil }, set: {
+        .alert(t("Export fehlgeschlagen"), isPresented: Binding(get: { exportError != nil }, set: {
             if !$0 { exportError = nil }
         })) {
             Button("OK") { exportError = nil }
@@ -97,7 +98,7 @@ struct Inspector: View {
                     .font(.callout)
                     .lineLimit(12)
                     .textSelection(.enabled)
-                    .contextMenu { Button("Text kopieren") { copy(text) } }
+                    .contextMenu { Button(t("Text kopieren")) { copy(text) } }
             } else if let mime = preview.mimeType, mime.lowercased().hasPrefix("image/"),
                       let blob = preview.blob, let data = Data(base64Encoded: blob) {
                 if let image = NSImage(data: data) {
@@ -105,7 +106,7 @@ struct Inspector: View {
                         .frame(maxWidth: 420, maxHeight: 225)
                         .accessibilityLabel(preview.label)
                 } else {
-                    Text("Das Bildformat kann in der Vorschau nicht angezeigt werden.").font(.caption).foregroundStyle(.secondary)
+                    Text(t("Das Bildformat kann in der Vorschau nicht angezeigt werden.")).font(.caption).foregroundStyle(.secondary)
                 }
             }
         }
@@ -129,6 +130,7 @@ struct Inspector: View {
 }
 
 private struct JSONTree: View {
+    @Environment(\.studioLanguage) private var t
     let name: String
     let value: JSON
     @StudioState var expanded = false
@@ -149,7 +151,7 @@ private struct JSONTree: View {
                             }
                         }
                         if childCount > limit {
-                            Button("Weitere \(min(100, childCount - limit)) anzeigen") { limit += 100 }
+                            Button(t("Weitere %lld anzeigen", min(100, childCount - limit))) { limit += 100 }
                                 .buttonStyle(.link)
                                 .padding(.vertical, 4)
                         }
@@ -157,7 +159,7 @@ private struct JSONTree: View {
                     .padding(.leading, 7)
                 }
             } label: {
-                row(summary: "\(childCount) \(childCount == 1 ? "Eintrag" : "Einträge")")
+                row(summary: t(childCount == 1 ? "%lld Eintrag" : "%lld Einträge", childCount))
             }
             .contextMenu { copyAction }
         } else {
@@ -170,7 +172,7 @@ private struct JSONTree: View {
     private var childCount: Int { value.object?.count ?? value.array?.count ?? 0 }
 
     private var copyAction: some View {
-        Button("Wert kopieren") { copyText(value.string ?? value.text()) }
+        Button(t("Wert kopieren")) { copyText(value.string ?? value.text()) }
     }
 
     private func row(summary: String) -> some View {
@@ -178,7 +180,7 @@ private struct JSONTree: View {
             Text(name)
                 .font(.system(.callout, design: .monospaced).weight(.medium))
                 .lineLimit(1)
-            Text(value.type)
+            Text(t(value.type))
                 .font(.system(.caption2, design: .monospaced))
                 .foregroundStyle(Color.studioTint)
                 .padding(.horizontal, 5).padding(.vertical, 2)
@@ -226,12 +228,12 @@ struct ContentPreview: Identifiable {
     let mimeType: String?
     var symbol: String { blob == nil ? "text.alignleft" : "photo" }
 
-    static func parse(_ raw: JSON?) -> [ContentPreview] {
+    static func parse(_ raw: JSON?, language t: StudioLanguage) -> [ContentPreview] {
         guard let result = raw?["result"] else { return [] }
         var previews: [ContentPreview] = []
         func add(_ value: JSON, label: String, path: String) {
             if value["type"]?.string == "resource", let resource = value["resource"] {
-                add(resource, label: resource["uri"]?.string ?? "Ressource", path: path + ".resource")
+                add(resource, label: resource["uri"]?.string ?? t("Ressource"), path: path + ".resource")
                 return
             }
             let text = value["text"]?.string
@@ -241,15 +243,15 @@ struct ContentPreview: Identifiable {
             previews.append(ContentPreview(id: path, label: label, text: text, blob: image, mimeType: mime))
         }
         for (index, message) in (result["messages"]?.array ?? []).prefix(40).enumerated() {
-            if let content = message["content"] { add(content, label: message["role"]?.string ?? "Prompt", path: "messages.\(index)") }
+            if let content = message["content"] { add(content, label: message["role"]?.string ?? t("Prompt"), path: "messages.\(index)") }
         }
         for (index, content) in (result["contents"]?.array ?? []).prefix(40).enumerated() {
-            add(content, label: content["uri"]?.string ?? "Ressource", path: "contents.\(index)")
+            add(content, label: content["uri"]?.string ?? t("Ressource"), path: "contents.\(index)")
         }
         for (index, content) in (result["content"]?.array ?? []).prefix(40).enumerated() {
             if result["structuredContent"] != nil, let text = content["text"]?.string,
                (try? JSON.parse(text)) == result["structuredContent"] { continue }
-            add(content, label: content["type"]?.string == "image" ? "Bild" : "Tool-Inhalt", path: "content.\(index)")
+            add(content, label: content["type"]?.string == "image" ? t("Bild") : t("Tool-Inhalt"), path: "content.\(index)")
         }
         return previews
     }

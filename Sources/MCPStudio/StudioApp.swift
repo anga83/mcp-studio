@@ -9,15 +9,26 @@ typealias StudioState<Value> = SwiftUI.State<Value>
 struct StudioApp: App {
     @NSApplicationDelegateAdaptor(StudioAppDelegate.self) private var appDelegate
     @StudioState private var model = StudioModel()
+    @AppStorage("languagePreference") private var languagePreference: LanguagePreference = .system
+
+    private var language: StudioLanguage { languagePreference.language }
 
     var body: some Scene {
         Window("MCP Studio", id: "studio") {
             StudioWindow(model: model)
+                .environment(\.studioLanguage, language)
+                .environment(\.locale, language.locale)
+                .onChange(of: language, initial: true) { _, value in model.setLanguage(value) }
                 .frame(minWidth: 1050, minHeight: 690)
         }
         .defaultSize(width: 1280, height: 820)
         .commands {
             CommandGroup(replacing: .newItem) {}
+        }
+        Settings {
+            LanguageSettings(preference: $languagePreference)
+                .environment(\.studioLanguage, language)
+                .environment(\.locale, language.locale)
         }
     }
 }
@@ -37,6 +48,7 @@ extension Color {
 }
 
 struct StudioWindow: View {
+    @Environment(\.studioLanguage) private var t
     @Bindable var model: StudioModel
     @StudioState private var editor: Profile?
     @StudioState private var credentials = Credentials()
@@ -63,14 +75,14 @@ struct StudioWindow: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button(action: connectionAction) {
-                    if model.connecting { Label("Abbrechen", systemImage: "xmark") }
-                    else if model.connected { Label("Trennen", systemImage: "stop.circle") }
-                    else { Label("Verbinden", systemImage: "play.circle") }
+                    if model.connecting { Label(t("Abbrechen"), systemImage: "xmark") }
+                    else if model.connected { Label(t("Trennen"), systemImage: "stop.circle") }
+                    else { Label(t("Verbinden"), systemImage: "play.circle") }
                 }
-                .help(model.connecting ? "Verbindungsaufbau abbrechen" : model.connected ? "Verbindung trennen" : "Server verbinden")
+                .help(t(model.connecting ? "Verbindungsaufbau abbrechen" : model.connected ? "Verbindung trennen" : "Server verbinden"))
             }
             ToolbarItem(placement: .primaryAction) {
-                Button(action: model.refresh) { Label("Katalog aktualisieren", systemImage: "arrow.clockwise") }
+                Button(action: model.refresh) { Label(t("Katalog aktualisieren"), systemImage: "arrow.clockwise") }
                     .disabled(!model.connected || model.refreshing)
             }
         }
@@ -83,34 +95,34 @@ struct StudioWindow: View {
         .sheet(item: $editor) { profile in
             ProfileEditor(profile: profile, credentials: credentials, onSave: model.save)
         }
-        .confirmationDialog("Serverprofil entfernen?", isPresented: Binding(
+        .confirmationDialog(t("Serverprofil entfernen?"), isPresented: Binding(
             get: { delete != nil }, set: { if !$0 { delete = nil } }
         ), titleVisibility: .visible, presenting: delete) { profile in
-            Button("Profil entfernen", role: .destructive) { model.remove(profile); delete = nil }
+            Button(t("Profil entfernen"), role: .destructive) { model.remove(profile); delete = nil }
         } message: { profile in
-            Text("„\(profile.name)“ und seine lokal gespeicherten Zugangsdaten werden entfernt.")
+            Text(t("„%@“ und seine lokal gespeicherten Zugangsdaten werden entfernt.", profile.name))
         }
     }
 
     private var servers: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Server").font(.title3.weight(.semibold))
+                Text(t("Server")).font(.title3.weight(.semibold))
                 Spacer()
                 Button { openEditor(Profile()) } label: { Image(systemName: "plus").frame(width: 20, height: 20) }
                     .buttonStyle(.borderless)
                     .keyboardShortcut("n")
-                    .accessibilityLabel("Server hinzufügen")
-                    .help("Server hinzufügen")
+                    .accessibilityLabel(t("Server hinzufügen"))
+                    .help(t("Server hinzufügen"))
             }
             .padding(.horizontal, 15).padding(.vertical, 16)
 
             List(selection: Binding(get: { Optional(model.profile.id) }, set: { id in
                 if let profile = model.serverProfiles.first(where: { $0.id == id }) { model.select(profile) }
             })) {
-                Section("Demo") { serverRow(.demo) }
+                Section(t("Demo")) { serverRow(.demo) }
                 if !model.profiles.isEmpty {
-                    Section("Meine Server") {
+                    Section(t("Meine Server")) {
                         ForEach(model.profiles) { serverRow($0) }
                     }
                 }
@@ -127,18 +139,18 @@ struct StudioWindow: View {
             Image(systemName: profile.isDemo ? "building.columns" : profile.transport.icon)
                 .foregroundStyle(Color.studioTint)
                 .frame(width: 18)
-            Text(profile.name).lineLimit(1)
+            Text(profile.displayName(in: t)).lineLimit(1)
             Spacer(minLength: 0)
             if profile.id == model.profile.id && model.connected {
                 Circle().fill(.green).frame(width: 6, height: 6)
-                    .accessibilityLabel("Verbunden")
+                    .accessibilityLabel(t("Verbunden"))
             }
         }
         .tag(profile.id)
         .contextMenu {
             if !profile.isDemo {
-                Button("Profil bearbeiten …") { openEditor(profile) }
-                Button("Profil entfernen …", role: .destructive) { delete = profile }
+                Button(t("Profil bearbeiten …")) { openEditor(profile) }
+                Button(t("Profil entfernen …"), role: .destructive) { delete = profile }
             }
         }
     }
@@ -147,17 +159,17 @@ struct StudioWindow: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("Katalog").font(.title3.weight(.semibold))
+                    Text(t("Katalog")).font(.title3.weight(.semibold))
                     Spacer()
                     if model.refreshing { ProgressView().controlSize(.mini) }
                 }
                 HStack(spacing: 6) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("Katalog durchsuchen", text: $model.query)
+                    TextField(t("Katalog durchsuchen"), text: $model.query)
                         .textFieldStyle(.plain)
                     if !model.query.isEmpty {
                         Button { model.query = "" } label: { Image(systemName: "xmark.circle.fill") }
-                            .buttonStyle(.plain).accessibilityLabel("Suche leeren")
+                            .buttonStyle(.plain).accessibilityLabel(t("Suche leeren"))
                     }
                 }
                 .padding(7)
@@ -166,8 +178,8 @@ struct StudioWindow: View {
             .padding(.horizontal, 14).padding(.vertical, 14)
             Divider()
             List(selection: $model.selection) {
-                Label("Serverübersicht", systemImage: "info.circle").tag("overview")
-                Label("Sitzungsverlauf", systemImage: "clock.arrow.circlepath")
+                Label(t("Serverübersicht"), systemImage: "info.circle").tag("overview")
+                Label(t("Sitzungsverlauf"), systemImage: "clock.arrow.circlepath")
                     .badge(model.runs.count)
                     .tag("history")
                 ForEach(CatalogKind.allCases) { kind in
@@ -175,11 +187,11 @@ struct StudioWindow: View {
                         let items = filtered(kind)
                         Section {
                             if let failure = model.catalog.failures[kind] {
-                                Label(failure, systemImage: "exclamationmark.triangle")
+                                Label(failure.resolved(in: t), systemImage: "exclamationmark.triangle")
                                     .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                             }
                             if items.isEmpty, model.catalog.failures[kind] == nil {
-                                Text(model.query.isEmpty ? "Keine Einträge" : "Keine Treffer")
+                                Text(t(model.query.isEmpty ? "Keine Einträge" : "Keine Treffer"))
                                     .foregroundStyle(.secondary).font(.caption)
                             }
                             ForEach(items) { item in
@@ -195,7 +207,7 @@ struct StudioWindow: View {
                                 .help(item.description ?? item.key)
                             }
                         } header: {
-                            Label(kind.title, systemImage: kind.icon)
+                            Label(t(kind.title), systemImage: kind.icon)
                         }
                     }
                 }
@@ -212,9 +224,9 @@ struct StudioWindow: View {
             if let issue = model.issue {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
-                    Text(issue).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(issue.resolved(in: t)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                     Button { model.issue = nil } label: { Image(systemName: "xmark") }
-                        .buttonStyle(.plain).accessibilityLabel("Hinweis schließen")
+                        .buttonStyle(.plain).accessibilityLabel(t("Hinweis schließen"))
                 }
                 .padding(12)
                 .background(.orange.opacity(0.08))
@@ -241,9 +253,13 @@ struct StudioWindow: View {
                         .background(Color.studioTint.opacity(0.11), in: .rect(cornerRadius: 13))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(model.profile.name).font(.system(size: 31, weight: .semibold))
-                        Text(model.profile.isDemo ? "Lokale Demo · stdio" : model.profile.transport.title)
+                        Text(model.profile.displayName(in: t)).font(.system(size: 31, weight: .semibold))
+                        Text(t(model.profile.isDemo ? "Lokale Demo · stdio" : model.profile.transport.title))
                             .foregroundStyle(.secondary)
+                        if model.profile.usesCleartextHTTP {
+                            Label(t("HTTP ohne TLS"), systemImage: "lock.open")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                         if !model.profile.isDemo {
                             Text(model.profile.transport == .http ? model.profile.endpoint : model.profile.executable)
                                 .font(.system(.caption, design: .monospaced))
@@ -252,16 +268,16 @@ struct StudioWindow: View {
                     }
                     Spacer()
                     if !model.profile.isDemo {
-                        Button("Profil bearbeiten …") { openEditor(model.profile) }
+                        Button(t("Profil bearbeiten …")) { openEditor(model.profile) }
                     }
                 }
                 Divider()
                 if let information = model.information {
                     serverFacts(information)
                 } else if model.connecting {
-                    HStack { ProgressView().controlSize(.small); Text("Server wird verbunden …") }
+                    HStack { ProgressView().controlSize(.small); Text(t("Server wird verbunden …")) }
                 } else {
-                    Button(action: model.connect) { Label("Server verbinden", systemImage: "play.circle") }
+                    Button(action: model.connect) { Label(t("Server verbinden"), systemImage: "play.circle") }
                         .buttonStyle(.borderedProminent)
                 }
             }
@@ -274,20 +290,20 @@ struct StudioWindow: View {
     private func serverFacts(_ information: ServerInformation) -> some View {
         VStack(alignment: .leading, spacing: 18) {
             Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 8) {
-                fact("Servername", information.identity?["name"]?.string)
-                fact("Serverversion", information.identity?["version"]?.string)
-                fact("MCP-Protokoll", information.version)
+                fact(t("Servername"), information.identity?["name"]?.string)
+                fact(t("Serverversion"), information.identity?["version"]?.string)
+                fact(t("MCP-Protokoll"), information.version)
             }
             if let instructions = information.result["instructions"]?.string, !instructions.isEmpty {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("Serveranweisungen").font(.headline)
+                    Text(t("Serveranweisungen")).font(.headline)
                     Text(instructions).textSelection(.enabled)
                 }
             }
             HStack(spacing: 10) {
                 ForEach(CatalogKind.allCases.filter { information.capabilities[$0.capability] != nil }) { kind in
                     VStack(alignment: .leading, spacing: 5) {
-                        Label(kind.title, systemImage: kind.icon).font(.caption).foregroundStyle(.secondary)
+                        Label(t(kind.title), systemImage: kind.icon).font(.caption).foregroundStyle(.secondary)
                         Text(model.catalog.failures[kind] == nil ? String(model.catalog.items[kind, default: []].count) : "–")
                             .font(.title2.monospacedDigit().weight(.medium))
                     }
@@ -296,7 +312,7 @@ struct StudioWindow: View {
                     .background(Color.studioSurface, in: .rect(cornerRadius: 7))
                 }
             }
-            GroupBox("Fähigkeiten und Metadaten") {
+            GroupBox(t("Fähigkeiten und Metadaten")) {
                 Inspector(payload: information.capabilities, raw: information.raw, minimum: 175)
             }
         }
@@ -316,14 +332,14 @@ struct StudioWindow: View {
             Circle().fill(model.connected ? Color.green : model.connecting ? Color.orange : Color.secondary)
                 .frame(width: 6, height: 6)
                 .accessibilityHidden(true)
-            Text(model.connected ? "Verbunden" : model.connecting ? "Verbindet …" : "Getrennt")
-            Text(model.profile.name).foregroundStyle(.secondary)
+            Text(t(model.connected ? "Verbunden" : model.connecting ? "Verbindet …" : "Getrennt"))
+            Text(model.profile.displayName(in: t)).foregroundStyle(.secondary)
             Spacer()
             if let version = model.information?.version {
                 Text("MCP \(version)").fontDesign(.monospaced).foregroundStyle(.secondary)
             }
             if model.runningItem != nil {
-                Text("Request läuft …").foregroundStyle(Color.studioTint)
+                Text(t("Request läuft …")).foregroundStyle(Color.studioTint)
             }
         }
         .font(.caption)
@@ -348,6 +364,6 @@ struct StudioWindow: View {
         do {
             credentials = try ProfileStorage.credentials(profile.id)
             editor = profile
-        } catch { model.issue = error.localizedDescription }
+        } catch { model.issue = .error(error) }
     }
 }

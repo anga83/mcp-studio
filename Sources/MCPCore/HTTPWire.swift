@@ -66,11 +66,10 @@ actor HTTPWire: Wire {
     private var closed = false
 
     init(endpoint: URL, headers: [String: String]) throws {
-        guard let host = endpoint.host?.lowercased(), !host.isEmpty,
+        guard let host = endpoint.host, !host.isEmpty,
               endpoint.user == nil, endpoint.password == nil, endpoint.fragment == nil,
-              endpoint.scheme?.lowercased() == "https"
-                || (endpoint.scheme?.lowercased() == "http" && ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host))
-        else { throw MCPFailure.configuration("Verwende einen HTTPS-Endpunkt oder HTTP auf localhost, 127.0.0.1 oder [::1].") }
+              let scheme = endpoint.scheme?.lowercased(), ["https", "http"].contains(scheme)
+        else { throw MCPFailure.configuration("Gib eine vollständige HTTP- oder HTTPS-Endpunkt-URL ohne eingebettete Zugangsdaten oder Fragment ein.") }
         var names = Set<String>()
         for (name, value) in headers {
             let lower = name.lowercased()
@@ -83,6 +82,7 @@ actor HTTPWire: Wire {
         self.headers = headers
         let config = URLSessionConfiguration.ephemeral
         config.httpShouldSetCookies = false
+        config.tlsMinimumSupportedProtocolVersion = .TLSv12
         config.timeoutIntervalForRequest = 60
         config.timeoutIntervalForResource = 3600
         self.session = URLSession(configuration: config, delegate: BlockRedirects(), delegateQueue: nil)
@@ -144,7 +144,7 @@ actor HTTPWire: Wire {
                     case .bool(let flag): value = flag ? "true" : "false"
                     case .integer(let number) where (-9_007_199_254_740_991...9_007_199_254_740_991).contains(number):
                         value = String(number)
-                    default: throw MCPFailure.configuration("Der Wert für den MCP-Parameterheader \(alias) muss Text, Boolean oder eine sichere Ganzzahl sein.")
+                    default: throw MCPFailure.configuration(StudioMessage("Der Wert für den MCP-Parameterheader %@ muss Text, Boolean oder eine sichere Ganzzahl sein.", alias))
                     }
                     result["Mcp-Param-" + alias] = headerValue(value)
                 }

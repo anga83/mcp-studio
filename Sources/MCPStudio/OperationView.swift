@@ -2,6 +2,7 @@ import MCPCore
 import SwiftUI
 
 struct OperationView: View {
+    @Environment(\.studioLanguage) private var t
     private enum RequestTab: String, CaseIterable, Identifiable {
         case form = "Formular", json = "JSON", definition = "Definition"
         var id: String { rawValue }
@@ -11,7 +12,7 @@ struct OperationView: View {
     let model: StudioModel
     @StudioState private var draft = "{}"
     @StudioState private var tab = RequestTab.form
-    @StudioState private var validation: String?
+    @StudioState private var validation: StudioMessage?
     @StudioState private var uriValues: [String: String] = [:]
     @StudioState private var manualURI = ""
     @StudioState private var useManualURI = false
@@ -59,12 +60,12 @@ struct OperationView: View {
                 Text(item.title).font(.system(size: 24, weight: .semibold)).textSelection(.enabled)
                 Spacer(minLength: 0)
                 if let effect = item.effect {
-                    Label(effect.rawValue, systemImage: effectIcon(effect))
+                    Label(t(effect.rawValue), systemImage: effectIcon(effect))
                         .font(.caption.weight(.medium))
                         .foregroundStyle(effectColor(effect))
                         .padding(.horizontal, 8).padding(.vertical, 4)
                         .background(effectColor(effect).opacity(0.1), in: Capsule())
-                        .help("Einstufung laut Tool-Metadaten des Servers")
+                        .help(t("Einstufung laut Tool-Metadaten des Servers"))
                 }
             }
             if item.title != item.key {
@@ -85,21 +86,21 @@ struct OperationView: View {
     private var requestPanel: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Text("Request").font(.headline)
+                Text(t("Request")).font(.headline)
                 Spacer()
-                Picker("Request-Ansicht", selection: $tab) {
-                    Text(RequestTab.form.rawValue).tag(RequestTab.form)
-                    if schema != nil { Text(RequestTab.json.rawValue).tag(RequestTab.json) }
-                    Text(RequestTab.definition.rawValue).tag(RequestTab.definition)
+                Picker(t("Request-Ansicht"), selection: $tab) {
+                    Text(t(RequestTab.form.rawValue)).tag(RequestTab.form)
+                    if schema != nil { Text(t(RequestTab.json.rawValue)).tag(RequestTab.json) }
+                    Text(t(RequestTab.definition.rawValue)).tag(RequestTab.definition)
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
                 .fixedSize()
                 if isRunning {
                     ProgressView().controlSize(.small)
-                    Button("Abbrechen", action: model.cancelRun)
+                    Button(t("Abbrechen"), action: model.cancelRun)
                 } else {
-                    Button(action: submit) { Label(actionTitle, systemImage: "play.fill") }
+                    Button(action: submit) { Label(t(actionTitle), systemImage: "play.fill") }
                         .buttonStyle(.borderedProminent)
                         .keyboardShortcut(.return, modifiers: [.command])
                         .disabled(!model.connected || model.runningItem != nil)
@@ -108,7 +109,7 @@ struct OperationView: View {
             .padding(.horizontal, 16).padding(.vertical, 10)
             Divider()
             if let validation {
-                Label(validation, systemImage: "exclamationmark.circle")
+                Label(validation.resolved(in: t), systemImage: "exclamationmark.circle")
                     .foregroundStyle(.orange).font(.callout)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(10)
             }
@@ -130,7 +131,7 @@ struct OperationView: View {
                     .font(.system(.body, design: .monospaced))
                     .autocorrectionDisabled()
                     .padding(8)
-                    .accessibilityLabel("JSON-Argumente")
+                    .accessibilityLabel(t("JSON-Argumente"))
             case .definition:
                 Inspector(payload: item.raw, raw: item.raw, minimum: 110)
                     .padding(8)
@@ -144,11 +145,11 @@ struct OperationView: View {
                 if fields.isEmpty {
                     if item.kind == .tools, schema?["properties"] == nil {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Dieses Tool definiert keine einzelnen Formularfelder.").foregroundStyle(.secondary)
-                            Button("JSON-Argumente bearbeiten") { tab = .json }
+                            Text(t("Dieses Tool definiert keine einzelnen Formularfelder.")).foregroundStyle(.secondary)
+                            Button(t("JSON-Argumente bearbeiten")) { tab = .json }
                         }
                     } else {
-                        Label("Keine Formularparameter", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+                        Label(t("Keine Formularparameter"), systemImage: "checkmark.circle").foregroundStyle(.secondary)
                     }
                 }
                 ForEach(fields.keys.sorted { left, right in
@@ -164,22 +165,22 @@ struct OperationView: View {
                 let extra = values.keys.filter { fields[$0] == nil }.sorted()
                 if !extra.isEmpty {
                     HStack {
-                        Text("Weitere JSON-Argumente").font(.callout.weight(.medium))
+                        Text(t("Weitere JSON-Argumente")).font(.callout.weight(.medium))
                         Text(extra.joined(separator: ", ")).lineLimit(1).foregroundStyle(.secondary)
                         Spacer()
-                        Button("In JSON bearbeiten") { tab = .json }
+                        Button(t("In JSON bearbeiten")) { tab = .json }
                     }
                 }
             } else {
-                Label("Korrigiere das Argumentobjekt im JSON-Editor.", systemImage: "exclamationmark.circle")
-                Button("JSON-Editor öffnen") { tab = .json }
+                Label(t("Korrigiere das Argumentobjekt im JSON-Editor."), systemImage: "exclamationmark.circle")
+                Button(t("JSON-Editor öffnen")) { tab = .json }
             }
         }
     }
 
     private func uriLine(_ value: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Ressourcen-URI").font(.headline)
+            Text(t("Ressourcen-URI")).font(.headline)
             Text(value).font(.system(.body, design: .monospaced)).textSelection(.enabled)
         }
     }
@@ -187,9 +188,9 @@ struct OperationView: View {
     private var templateForm: some View {
         VStack(alignment: .leading, spacing: 12) {
             uriLine(item.key)
-            Toggle("URI manuell eingeben", isOn: $useManualURI)
+            Toggle(t("URI manuell eingeben"), isOn: $useManualURI)
             if useManualURI {
-                TextField("Vollständige URI", text: $manualURI).font(.system(.body, design: .monospaced))
+                TextField(t("Vollständige URI"), text: $manualURI).font(.system(.body, design: .monospaced))
             } else {
                 ForEach(URITemplate.variables(in: item.key), id: \.self) { name in
                     TextField(name, text: Binding(get: { uriValues[name, default: ""] }, set: { uriValues[name] = $0 }))
@@ -204,20 +205,20 @@ struct OperationView: View {
     private var results: some View {
         VStack(spacing: 0) {
             if let run = latestRun {
-                RunDetails(run: run, heading: "Antwort", outputSchema: item.outputSchema)
+                RunDetails(run: run, heading: t("Antwort"), outputSchema: item.outputSchema)
             } else {
                 HStack {
-                    Text("Antwort").font(.headline)
+                    Text(t("Antwort")).font(.headline)
                     Spacer()
                     if let schema = item.outputSchema {
-                        PopoverInspector(title: "Ausgabeschema", systemImage: "list.bullet.indent", json: schema)
+                        PopoverInspector(title: t("Ausgabeschema"), systemImage: "list.bullet.indent", json: schema)
                     }
                 }.padding(.horizontal, 16).padding(.vertical, 10)
                 Divider()
                 ContentUnavailableView(
-                    isRunning ? "Request läuft …" : "Noch keine Antwort",
+                    t(isRunning ? "Request läuft …" : "Noch keine Antwort"),
                     systemImage: "arrow.down.doc",
-                    description: Text(isRunning ? "Die Antwort erscheint hier, sobald der Server sie sendet." : "Sende einen Request, um das Ergebnis zu untersuchen.")
+                    description: Text(t(isRunning ? "Die Antwort erscheint hier, sobald der Server sie sendet." : "Sende einen Request, um das Ergebnis zu untersuchen."))
                 )
                 .frame(maxHeight: .infinity)
             }
@@ -237,10 +238,10 @@ struct OperationView: View {
         if schema != nil {
             guard let parsed else { validation = "Die Argumente müssen ein gültiges JSON-Objekt sein."; tab = .json; return }
             let missing = required.subtracting(parsed.keys).sorted()
-            guard missing.isEmpty else { validation = "Pflichtfelder fehlen: " + missing.joined(separator: ", "); return }
+            guard missing.isEmpty else { validation = StudioMessage("Pflichtfelder fehlen: %@", missing.joined(separator: ", ")); return }
             for (name, value) in parsed {
                 if let definition = fields[name], let issue = SchemaField.problem(value, definition: definition) {
-                    validation = "\(name): \(issue)"
+                    validation = StudioMessage.field(name, issue)
                     return
                 }
             }
@@ -280,6 +281,7 @@ struct OperationView: View {
 }
 
 private struct SchemaField: View {
+    @Environment(\.studioLanguage) private var t
     let name: String
     let definition: JSON
     let required: Bool
@@ -298,18 +300,18 @@ private struct SchemaField: View {
                 if definition["title"] != nil {
                     Text(name).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
                 }
-                if required { Text("Pflichtfeld").font(.caption).foregroundStyle(Color.studioTint) }
+                if required { Text(t("Pflichtfeld")).font(.caption).foregroundStyle(Color.studioTint) }
                 if let type { Text(type).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary) }
                 Spacer()
                 if value != nil {
                     Button { value = nil; input = ""; invalidInput = false } label: { Image(systemName: "xmark.circle") }
-                        .buttonStyle(.plain).accessibilityLabel("\(name) leeren").help("Wert weglassen")
+                        .buttonStyle(.plain).accessibilityLabel(t("%@ leeren", name)).help(t("Wert weglassen"))
                 }
             }
             if let description = definition["description"]?.string { Text(description).font(.caption).foregroundStyle(.secondary) }
             editor
             if let suggested = definition["default"], value == nil {
-                Button("Standardwert übernehmen · \(suggested.string ?? suggested.text(pretty: false))") { value = suggested }
+                Button(t("Standardwert übernehmen · %@", suggested.string ?? suggested.text(pretty: false))) { value = suggested }
                     .buttonStyle(.link).font(.caption)
             }
         }
@@ -318,7 +320,7 @@ private struct SchemaField: View {
     @ViewBuilder private var editor: some View {
         if let choices {
             Picker(name, selection: $value) {
-                Text("Wert auswählen …").tag(JSON?.none)
+                Text(t("Wert auswählen …")).tag(JSON?.none)
                 ForEach(Array(choices.enumerated()), id: \.offset) { _, choice in
                     Text(choice.string ?? choice.text(pretty: false)).tag(Optional(choice))
                 }
@@ -328,14 +330,14 @@ private struct SchemaField: View {
             switch type {
             case "string":
                 TextField(name, text: Binding(get: { value?.string ?? "" }, set: { value = .string($0) }),
-                          prompt: Text(value == nil ? "Wert eingeben" : ""))
+                          prompt: Text(value == nil ? t("Wert eingeben") : ""))
                     .accessibilityLabel(name)
                 if required, value == nil {
-                    Button("Leeren Text verwenden") { value = .string("") }.buttonStyle(.link).font(.caption)
+                    Button(t("Leeren Text verwenden")) { value = .string("") }.buttonStyle(.link).font(.caption)
                 }
             case "boolean":
                 Picker(name, selection: $value) {
-                    Text("Wert auswählen …").tag(JSON?.none)
+                    Text(t("Wert auswählen …")).tag(JSON?.none)
                     Text("true").tag(Optional(JSON.bool(true)))
                     Text("false").tag(Optional(JSON.bool(false)))
                 }.labelsHidden().fixedSize()
@@ -358,17 +360,17 @@ private struct SchemaField: View {
                 }), onEditingChanged: { editingNumber = $0 })
                 .font(.system(.body, design: .monospaced))
                 if invalidInput || (editingNumber && value.map { Self.problem($0, definition: definition) != nil } == true) {
-                    Text("Gib eine gültige Zahl ein.").font(.caption).foregroundStyle(.orange)
+                    Text(t("Gib eine gültige Zahl ein.")).font(.caption).foregroundStyle(.orange)
                 }
             default:
-                Text(value?.text(pretty: false) ?? "Diesen Parameter im JSON-Editor eingeben.")
+                Text(value?.text(pretty: false) ?? t("Diesen Parameter im JSON-Editor eingeben."))
                     .font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
                     .textSelection(.enabled).lineLimit(3)
             }
         }
     }
 
-    static func problem(_ value: JSON, definition: JSON) -> String? {
+    static func problem(_ value: JSON, definition: JSON) -> StudioMessage? {
         if let choices = definition["enum"]?.array, !choices.contains(value) {
             return "Wähle einen der angegebenen Werte."
         }

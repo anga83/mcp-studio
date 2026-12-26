@@ -70,12 +70,12 @@ public actor MCPSession {
     public func catalog() async throws -> Catalog {
         guard let information else { throw MCPFailure.disconnected }
         let kinds = CatalogKind.allCases.filter { information.capabilities[$0.capability] != nil }
-        return try await withThrowingTaskGroup(of: (CatalogKind, [CatalogItem], String?).self) { group in
+        return try await withThrowingTaskGroup(of: (CatalogKind, [CatalogItem], StudioMessage?).self) { group in
             for kind in kinds {
                 group.addTask {
                     do { return (kind, try await self.list(kind), nil) }
                     catch is CancellationError { throw CancellationError() }
-                    catch { return (kind, [], error.localizedDescription) }
+                    catch { return (kind, [], StudioMessage.error(error)) }
                 }
             }
             var catalog = Catalog()
@@ -97,7 +97,7 @@ public actor MCPSession {
             let params: JSON? = cursor.map { .object(["cursor": .string($0)]) }
             let exchange = try await request(kind.listMethod, params: params, context: context)
             guard let rows = exchange.result?[kind.rawValue]?.array else {
-                throw MCPFailure.protocolError("Die Antwort enthält keine gültige Liste für \(kind.title).")
+                throw MCPFailure.protocolError(StudioMessage("Die Antwort enthält keine gültige Liste für %@.", kind.rawValue))
             }
             for row in rows {
                 guard let item = CatalogItem(kind: kind, raw: row) else {
@@ -169,7 +169,7 @@ public actor MCPSession {
             reply = try await wire.exchange(message, context: context, timeout: timeout)
         } catch let error as URLError {
             if Task.isCancelled || error.code == .cancelled { throw CancellationError() }
-            throw MCPFailure.network(error.localizedDescription)
+            throw MCPFailure.network(StudioMessage("Netzwerkfehler: %@", error.localizedDescription))
         }
         try Task.checkCancellation()
         let raw = reply.json

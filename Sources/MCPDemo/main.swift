@@ -1,14 +1,27 @@
 import Foundation
 import MCPCore
 
-let legacyVersion = CommandLine.arguments.dropFirst().first
+let arguments = CommandLine.arguments.dropFirst()
+let legacyVersion = arguments.first { MCPVersion.legacy.contains($0) }
+let t = arguments.first { $0.hasPrefix("--language=") }
+    .flatMap { StudioLanguage(rawValue: String($0.dropFirst("--language=".count))) } ?? .system()
 let modern = legacyVersion == nil
 let version = legacyVersion ?? MCPVersion.modern
 let capabilities: JSON = .object(["tools": .object([:]), "resources": .object([:]), "prompts": .object([:])])
-let identity: JSON = .object(["name": .string("Stadtarchiv"), "version": .string("1.0.0")])
-let instructions: JSON = .string("Dieses Stadtarchiv enthält fiktive Ausstellungen. Suche nach Fotografie, öffne einen Katalogeintrag oder lade einen Prompt als Beispiel.")
+let identity: JSON = .object(["name": .string(t("Stadtarchiv")), "version": .string("1.1.0")])
+let instructions: JSON = .string(t("Dieses Stadtarchiv enthält fiktive Ausstellungen. Suche nach Fotografie, öffne einen Katalogeintrag oder lade einen Prompt als Beispiel."))
 
-func json(_ text: String) -> JSON { try! JSON.parse(text) }
+func json(_ text: String) -> JSON {
+    func localize(_ value: JSON) -> JSON {
+        switch value {
+        case .string(let key): .string(t(key))
+        case .object(let fields): .object(fields.mapValues(localize))
+        case .array(let entries): .array(entries.map(localize))
+        default: value
+        }
+    }
+    return localize(try! JSON.parse(text))
+}
 
 let search = json("""
 {
@@ -111,8 +124,8 @@ while let line = readLine(), let message = try? JSON.parse(line) {
         {"prompts":[{"name":"describe_exhibition","title":"Ausstellung vorstellen","description":"Erstellt einen Beispiel-Prompt für einen kurzen Ausstellungstext.","arguments":[{"name":"title","description":"Titel der Ausstellung","required":true}]}]}
         """)
     case "prompts/get" where params["name"]?.string == "describe_exhibition":
-        let title = params["arguments"]?["title"]?.string ?? "Lichtspuren"
-        result = .object(["messages": .array([.object(["role": .string("user"), "content": textContent("Schreibe einen kurzen Einführungstext für die Ausstellung „\(title)“.")])])])
+        let title = params["arguments"]?["title"]?.string ?? t("Lichtspuren")
+        result = .object(["messages": .array([.object(["role": .string("user"), "content": textContent(t("Schreibe einen kurzen Einführungstext für die Ausstellung „%@“.", title))])])])
     case "resources/read":
         let uri = params["uri"]?.string ?? ""
         if uri == "archive://information" {
@@ -127,18 +140,18 @@ while let line = readLine(), let message = try? JSON.parse(line) {
             if let query = args["query"]?.string {
                 let limit = args["limit"]?.integer ?? 3
                 guard (1...10).contains(limit) else {
-                    send(.object(["jsonrpc": .string("2.0"), "id": id, "result": toolError("Die Trefferzahl muss zwischen 1 und 10 liegen.")]))
+                    send(.object(["jsonrpc": .string("2.0"), "id": id, "result": toolError(t("Die Trefferzahl muss zwischen 1 und 10 liegen."))]))
                     continue
                 }
                 searches += 1
-                let ordered = args["sort"]?.string == "älteste" ? Array(exhibitions.reversed()) : exhibitions
+                let ordered = ["älteste", "oldest"].contains(args["sort"]?.string ?? "") ? Array(exhibitions.reversed()) : exhibitions
                 let rows = Array(ordered.filter { item in
                     query.isEmpty || item.object?.values.contains {
                         ($0.string ?? $0.text(pretty: false)).localizedCaseInsensitiveContains(query)
                     } == true
                 }.prefix(Int(limit)))
                 result = toolResult(.object(["exhibitions": .array(rows), "count": .integer(Int64(rows.count))]))
-            } else { result = toolError("Der Suchbegriff muss Text sein.") }
+            } else { result = toolError(t("Der Suchbegriff muss Text sein.")) }
         case "echo": result = toolResult(args)
         case "reset_demo":
             let previous = searches
@@ -153,7 +166,7 @@ while let line = readLine(), let message = try? JSON.parse(line) {
         if modern, fields["resultType"] == nil { fields["resultType"] = .string("complete") }
         reply["result"] = .object(fields)
     } else {
-        reply["error"] = .object(["code": .integer(-32601), "message": .string("Methode oder Eintrag nicht gefunden")])
+        reply["error"] = .object(["code": .integer(-32601), "message": .string(t("Methode oder Eintrag nicht gefunden"))])
     }
     send(.object(reply))
 }

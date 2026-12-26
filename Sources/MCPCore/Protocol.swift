@@ -1,10 +1,10 @@
 import Foundation
 
 public enum MCPFailure: LocalizedError, Sendable {
-    case configuration(String)
-    case network(String)
+    case configuration(StudioMessage)
+    case network(StudioMessage)
     case http(Int, JSON?)
-    case protocolError(String)
+    case protocolError(StudioMessage)
     case remote(JSON)
     case timeout
     case disconnected
@@ -26,17 +26,24 @@ public enum MCPFailure: LocalizedError, Sendable {
         }
     }
 
-    public var errorDescription: String? {
+    public var errorDescription: String? { message.resolved(in: .system()) }
+
+    public var message: StudioMessage {
         switch self {
         case .configuration(let message), .network(let message), .protocolError(let message): message
         case .http(let code, let body):
             switch code {
-            case 401, 403: "HTTP \(code) – Anmeldung abgelehnt. Prüfe Token und Header."
-            case 300..<400: "HTTP \(code) – Verwende die endgültige Endpunkt-URL."
-            default: "HTTP \(code)" + (body?["error"]?["message"]?.string.map { " – " + $0 } ?? "")
+            case 401, 403: StudioMessage("HTTP %@ – Anmeldung abgelehnt. Prüfe Token und Header.", String(code))
+            case 300..<400: StudioMessage("HTTP %@ – Verwende die endgültige Endpunkt-URL.", String(code))
+            default: StudioMessage("HTTP %@", String(code) + (body?["error"]?["message"]?.string.map { " – " + $0 } ?? ""))
             }
         case .remote(let response):
-            "JSON-RPC \(response["error"]?["code"]?.text(pretty: false) ?? "Fehler") – \(response["error"]?["message"]?.string ?? "Unbekannter Serverfehler")"
+            if let code = response["error"]?["code"]?.text(pretty: false),
+               let message = response["error"]?["message"]?.string {
+                StudioMessage("JSON-RPC %@ – %@", code, message)
+            } else {
+                "Unbekannter JSON-RPC-Fehler."
+            }
         case .timeout: "Zeitlimit erreicht. Der Server hat keine vollständige Antwort gesendet."
         case .disconnected: "Die Verbindung wurde geschlossen."
         case .expired: "Die MCP-Sitzung ist abgelaufen. Verbinde den Server erneut."
@@ -47,7 +54,7 @@ public enum MCPFailure: LocalizedError, Sendable {
 public enum MCPVersion {
     public static let modern = "2026-07-28"
     public static let legacy = ["2025-11-25", "2025-06-18", "2025-03-26"]
-    public static let clientInfo: JSON = .object(["name": .string("MCP Studio"), "version": .string("1.0.0")])
+    public static let clientInfo: JSON = .object(["name": .string("MCP Studio"), "version": .string("1.1.0")])
 }
 
 public enum CatalogKind: String, CaseIterable, Identifiable, Sendable {
@@ -125,7 +132,7 @@ public struct ServerInformation: Sendable {
 
 public struct Catalog: Sendable {
     public var items: [CatalogKind: [CatalogItem]] = [:]
-    public var failures: [CatalogKind: String] = [:]
+    public var failures: [CatalogKind: StudioMessage] = [:]
     public init() {}
 }
 
