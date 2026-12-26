@@ -1,8 +1,12 @@
 # MCP Studio
 
+<img src=".github/app-icon.png" alt="App-Icon von MCP Studio" width="128">
+
 [English](README.md)
 
 MCP Studio ist eine native macOS-App zum Untersuchen und Ausprobieren von MCP-Servern. Sie zeigt Tools, Ressourcen, Ressourcenvorlagen und Prompts, sendet gezielte Requests und stellt Ergebnisse als aufklappbares Schema oder JSON dar. Ein LLM ist dafür nicht erforderlich.
+
+![Screenshot von MCP Studio](.github/screenshot.jpg)
 
 ## Bauen und starten
 
