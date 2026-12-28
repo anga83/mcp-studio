@@ -20,6 +20,10 @@ jobs:
           persist-credentials: false
       - name: Test MCP client
         run: swift test
+      - name: Test stdio recorder
+        run: |
+          swift build --product MCPRecorder
+          python3 Tests/test_recorder.py
       - name: Build and verify app bundle
         run: ./scripts/build-app.sh
       - name: Archive app bundle
@@ -38,6 +42,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           name: MCP-Studio-macOS-arm64.zip
@@ -48,4 +55,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
-        run: gh release create "$RELEASE_TAG" release/MCP-Studio-macOS-arm64.zip --generate-notes
+        run: |
+          notes_file=".github/release-notes/$RELEASE_TAG.md"
+          if [[ -f "$notes_file" ]]; then
+            gh release create "$RELEASE_TAG" release/MCP-Studio-macOS-arm64.zip --notes-file "$notes_file"
+          else
+            gh release create "$RELEASE_TAG" release/MCP-Studio-macOS-arm64.zip --generate-notes
+          fi

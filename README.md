@@ -2,7 +2,7 @@
 
 <img src=".github/app-icon.png" alt="MCP Studio app icon" width="128">
 
-MCP Studio is a native macOS app for exploring and trying out MCP servers. It shows tools, resources, resource templates, and prompts, sends requests, and displays results as an expandable schema or JSON. It does not require an LLM.
+MCP Studio is a native macOS app for exploring and trying out MCP servers. It shows tools, resources, resource templates, and prompts, sends requests, displays results as an expandable schema or JSON, and records MCP traffic from other clients. It does not require an LLM.
 
 ![MCP Studio screenshot](.github/screenshot.jpg)
 
@@ -11,6 +11,7 @@ MCP Studio is a native macOS app for exploring and trying out MCP servers. It sh
 - Explore tools, resources, resource templates, and prompts without an LLM.
 - Connect to local servers over stdio or remote servers over Streamable HTTP.
 - Call tools using a form or JSON editor, inspect responses, and export results.
+- Record requests and responses from MCP clients over stdio or Streamable HTTP, including HTTPS servers.
 - Try the included City Archive demo server and use the app in English or German.
 
 ## Getting started
@@ -30,7 +31,7 @@ open "dist/MCP Studio.app"
 
 The build produces a locally ad-hoc signed app for the build machine’s architecture. The app bundle includes a local demo server. Run the tests with `swift test`.
 
-## Experimental stdio recording
+## Record MCP traffic
 
 Select a local server and choose **MCP recording → New recording**. Copy either the Codex TOML fields or the JSON fields into that server's existing client configuration, replacing `command` and `args`. Keep its environment variables and working directory in the client configuration, then reconnect the client. MCP Studio shows reconstructed messages as they arrive. Disconnect the client to stop recording. Each client launch requires a new recording because a capture file is never overwritten. You can reopen or move a capture to Trash in the recording view.
 
@@ -40,7 +41,7 @@ HTTP recording covers Streamable HTTP JSON and SSE messages; the older separate 
 
 The capture is stored in the user's temporary directory, is readable only by its owner, and may be removed by macOS. It contains unredacted message bodies, including potentially sensitive data. The view retains at most 2,000 messages in memory; the capture itself remains complete unless a recording error occurs. A file's presence does not indicate whether the client is still connected.
 
-The recording branch includes an initial command-line relay for local stdio servers. Configure the MCP client to launch the bundled `Contents/MacOS/MCPRecorder` executable instead of its normal server command, with arguments `--log`, an absolute path to a **new** capture file, `--`, the server executable's absolute path, and the server's usual arguments. The client's existing environment and working directory are inherited by the server. For example:
+The app also includes a command-line relay for local stdio servers. Configure the MCP client to launch the bundled `Contents/MacOS/MCPRecorder` executable instead of its normal server command, with arguments `--log`, an absolute path to a **new** capture file, `--`, the server executable's absolute path, and the server's usual arguments. The client's existing environment and working directory are inherited by the server. For example:
 
 ```text
 MCPRecorder --log /path/to/new-capture.jsonl -- /absolute/path/to/server server-argument
@@ -68,4 +69,4 @@ The app supports `2026-07-28`, `2025-11-25`, `2025-06-18`, and `2025-03-26` over
 
 ## Project structure
 
-`MCPCore` contains the MCP client and transport layers. `MCPStudio` contains the SwiftUI interface and profile storage. `MCPDemo` is a local stdio server with fictional exhibition data.
+`MCPCore` contains the MCP client and transport layers. `MCPStudio` contains the SwiftUI interface and profile storage. `MCPDemo` is a local stdio server with fictional exhibition data. `MCPRecorder` relays and records stdio traffic.
