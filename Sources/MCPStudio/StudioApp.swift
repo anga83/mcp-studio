@@ -56,6 +56,7 @@ struct StudioWindow: View {
     @StudioState private var credentials = Credentials()
     @StudioState private var started = false
     @StudioState private var delete: Profile?
+    @StudioState private var recording = RecordingModel()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -187,6 +188,8 @@ struct StudioWindow: View {
                 Label(t("Sitzungsverlauf"), systemImage: "clock.arrow.circlepath")
                     .badge(model.runs.count)
                     .tag("history")
+                Label(t("MCP-Aufzeichnung"), systemImage: "record.circle")
+                    .tag("recording")
                 ForEach(CatalogKind.allCases) { kind in
                     if model.catalog.items[kind] != nil || model.catalog.failures[kind] != nil {
                         let items = filtered(kind)
@@ -237,7 +240,9 @@ struct StudioWindow: View {
                 .background(.orange.opacity(0.08))
                 Divider()
             }
-            if let profile = model.profile, model.selection == "history" {
+            if let profile = model.profile, model.selection == "recording" {
+                RecordingView(recording: recording, profile: profile)
+            } else if let profile = model.profile, model.selection == "history" {
                 HistoryView(runs: model.runs).id(profile.id)
             } else if let item = model.selectedItem {
                 OperationView(item: item, model: model).id(item.id)

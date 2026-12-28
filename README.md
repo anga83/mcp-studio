@@ -32,6 +32,10 @@ The build produces a locally ad-hoc signed app for the build machine’s archite
 
 ## Experimental stdio recording
 
+Select a local server and choose **MCP recording → New recording**. Copy either the Codex TOML fields or the JSON fields into that server's existing client configuration, replacing `command` and `args`. Keep its environment variables and working directory in the client configuration, then reconnect the client. MCP Studio shows reconstructed messages as they arrive. Disconnect the client to stop recording. Each client launch requires a new recording because a capture file is never overwritten. You can reopen or move a capture to Trash in the recording view.
+
+The capture is stored in the user's temporary directory, is readable only by its owner, and may be removed by macOS. It contains unredacted traffic, including potentially sensitive data. The view retains at most 2,000 messages in memory; the capture itself remains complete unless a recording error occurs. The file's presence does not indicate whether the client is still connected. HTTP/HTTPS proxying and OAuth are not implemented yet.
+
 The recording branch includes an initial command-line relay for local stdio servers. Configure the MCP client to launch the bundled `Contents/MacOS/MCPRecorder` executable instead of its normal server command, with arguments `--log`, an absolute path to a **new** capture file, `--`, the server executable's absolute path, and the server's usual arguments. The client's existing environment and working directory are inherited by the server. For example:
 
 ```text
@@ -40,7 +44,7 @@ MCPRecorder --log /path/to/new-capture.jsonl -- /absolute/path/to/server server-
 
 The client must be reconnected through this relay; it cannot attach to an existing session. Every launch needs a different, non-existent capture path. The file is created with owner-only permissions and contains JSON lines with timestamps, directions and base64-encoded byte chunks. Chunks are not necessarily complete MCP messages; concatenate decoded chunks in order for each direction. Server stderr is forwarded to the client and is not captured. The relay reports recording errors on stderr; a failed write leaves an incomplete capture. Captures contain unredacted traffic, potentially including sensitive data; remove them when no longer needed.
 
-This is the first implementation step: there is no viewer or profile integration in the app yet, and HTTP/HTTPS proxying and OAuth are not implemented. Test the relay after a debug build with `python3 Tests/test_recorder.py`.
+Test the relay after a debug build with `python3 Tests/test_recorder.py`.
 
 ## Explore a server
 

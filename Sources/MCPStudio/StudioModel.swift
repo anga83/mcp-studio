@@ -161,7 +161,7 @@ final class StudioModel {
                     if snapshot.failures[kind] == nil { catalog.items[kind] = snapshot.items[kind] }
                     catalog.failures[kind] = snapshot.failures[kind]
                 }
-                if selectedItem == nil && selection != "history" { selection = "overview" }
+                if selectedItem == nil && selection != "history" && selection != "recording" { selection = "overview" }
             } catch is CancellationError {
             } catch {
                 if self.generation == generation { issue = .error(error) }

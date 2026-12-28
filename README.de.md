@@ -2,6 +2,10 @@
 
 ## Experimentelle stdio-Aufzeichnung
 
+Wähle einen lokalen Server und öffne **MCP-Aufzeichnung → Neue Aufzeichnung**. Kopiere die angezeigten Codex-TOML- oder JSON-Felder in die bestehende Serverkonfiguration des Clients und ersetze dort `command` und `args`. Umgebungsvariablen und Arbeitsverzeichnis bleiben im Client konfiguriert. Verbinde den Client anschließend neu; MCP Studio zeigt die zusammengesetzten Nachrichten während der Sitzung an. Zum Beenden trennst du den Client. Jeder Client-Start benötigt eine neue Aufzeichnung, da vorhandene Dateien nicht überschrieben werden. Aufzeichnungsdateien lassen sich in der Ansicht erneut öffnen oder in den Papierkorb legen.
+
+Die Datei liegt im temporären Ordner des Benutzers, ist nur für ihn lesbar und kann von macOS entfernt werden. Sie enthält ungeschwärzte Kommunikation und möglicherweise vertrauliche Daten. Die Ansicht hält höchstens 2.000 Nachrichten im Speicher; die Datei bleibt vollständig, sofern kein Aufzeichnungsfehler auftritt. Das Vorhandensein der Datei zeigt nicht an, ob der Client noch verbunden ist. HTTP-/HTTPS-Proxy und OAuth sind noch nicht implementiert.
+
 Dieser Branch enthält einen ersten Vermittler für lokale stdio-Server. Konfiguriere den MCP-Client so, dass er statt des Serverprogramms die ausführbare Datei `Contents/MacOS/MCPRecorder` aus dem App-Bundle startet. Die Argumente sind `--log`, der absolute Pfad zu einer **neuen** Aufzeichnungsdatei, `--`, der absolute Pfad zum Serverprogramm und dessen übliche Argumente. Der Server übernimmt die Umgebung und das Arbeitsverzeichnis des Clients. Beispiel:
 
 ```text
@@ -10,7 +14,7 @@ MCPRecorder --log /pfad/zur/neuen-aufzeichnung.jsonl -- /absoluter/pfad/zum/serv
 
 Der Client muss über den Vermittler neu verbunden werden; eine bestehende Sitzung lässt sich nicht übernehmen. Jeder Start benötigt einen anderen, noch nicht vorhandenen Dateipfad. Die Datei wird nur für den eigenen Benutzer les- und schreibbar angelegt und enthält JSON-Zeilen mit Zeitstempel, Richtung und Base64-kodierten Datenblöcken. Ein Block entspricht nicht unbedingt einer vollständigen MCP-Nachricht; zur Auswertung müssen die dekodierten Blöcke je Richtung in Reihenfolge zusammengesetzt werden. Die Fehlerausgabe des Servers wird an den Client weitergereicht und nicht aufgezeichnet. Schreibfehler meldet der Vermittler über stderr; die Aufzeichnung ist dann unvollständig. Die Mitschnitte enthalten ungeschwärzte Daten und möglicherweise vertrauliche Informationen; lösche sie, wenn sie nicht mehr benötigt werden.
 
-Dies ist der erste Implementierungsschritt: Eine Anzeige und Profilintegration in der App sowie HTTP-/HTTPS-Proxy und OAuth fehlen noch. Der Vermittler lässt sich nach einem Debug-Build mit `python3 Tests/test_recorder.py` testen.
+Der Vermittler lässt sich nach einem Debug-Build mit `python3 Tests/test_recorder.py` testen.
 
 <img src=".github/app-icon.png" alt="App-Icon von MCP Studio" width="128">
 
