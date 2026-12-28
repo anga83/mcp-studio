@@ -34,7 +34,8 @@ struct RunDetails: View {
                     .padding(.horizontal, 16).padding(.vertical, 8)
             }
             if let raw = run.response {
-                Inspector(payload: run.payload ?? raw, raw: raw, minimum: 65, previews: ContentPreview.parse(raw, language: t))
+                Inspector(payload: run.payload ?? raw, raw: raw, minimum: 65,
+                          previews: ContentPreview.parse(raw, language: t), scrollContext: run.id)
             } else {
                 Spacer()
             }
@@ -87,7 +88,9 @@ struct HistoryView: View {
             } else {
                 ContentUnavailableView(t("Noch keine Requests"), systemImage: "clock",
                                        description: Text(t("Aufrufe und Antworten dieses Servers erscheinen hier.")))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

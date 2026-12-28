@@ -14,6 +14,7 @@ struct Inspector: View {
     let raw: JSON
     var minimum: CGFloat = 110
     var previews: [ContentPreview] = []
+    var scrollContext: UUID?
     @StudioState private var mode = Mode.schema
     @StudioState private var exportError: String?
     @StudioState private var feedback = ""
@@ -55,6 +56,8 @@ struct Inspector: View {
                         .padding(10)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .defaultScrollAnchor(.topLeading)
+                .id(ScrollIdentity(value: raw, context: scrollContext))
                 .frame(minHeight: minimum, maxHeight: .infinity)
             } else {
                 ScrollView(.vertical) {
@@ -67,6 +70,8 @@ struct Inspector: View {
                     .padding(9)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .defaultScrollAnchor(.topLeading)
+                .id(ScrollIdentity(value: payload, context: scrollContext))
                 .frame(minHeight: minimum, maxHeight: .infinity)
             }
         }
@@ -89,6 +94,11 @@ struct Inspector: View {
     private struct CSVOption {
         let name: String
         let data: String
+    }
+
+    private struct ScrollIdentity: Hashable {
+        let value: JSON
+        let context: UUID?
     }
 
     private func previewCard(_ preview: ContentPreview) -> some View {

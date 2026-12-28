@@ -178,10 +178,12 @@ struct RecordingView: View {
             if recording.path == nil {
                 ContentUnavailableView(t("Noch keine Aufzeichnung"), systemImage: "record.circle",
                                        description: Text(t("Bereite eine Aufzeichnung vor und verbinde deinen Client über die angezeigte Konfiguration.")))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 content
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .confirmationDialog(t("Neue Aufzeichnung vorbereiten?"), isPresented: $confirmNew, titleVisibility: .visible) {
             Button(t("Neue Aufzeichnung")) { prepare() }
         } message: {
@@ -233,7 +235,10 @@ struct RecordingView: View {
                             Text(format == 0 ? recording.codexSnippet : recording.jsonSnippet)
                                 .font(.system(.caption, design: .monospaced)).textSelection(.enabled)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                        }.frame(height: 74).padding(6).background(.quaternary.opacity(0.35), in: .rect(cornerRadius: 5))
+                        }
+                        .defaultScrollAnchor(.topLeading)
+                        .id(format == 0 ? recording.codexSnippet : recording.jsonSnippet)
+                        .frame(height: 74).padding(6).background(.quaternary.opacity(0.35), in: .rect(cornerRadius: 5))
                         Text(t(recording.proxyURL == nil
                                ? "Jeder Client-Neustart benötigt eine neue Aufzeichnung. Argumente und Mitschnitte können vertrauliche Daten enthalten."
                                : "Die lokale URL gewährt Zugriff auf diesen Proxy. Mitschnitte können vertrauliche Daten enthalten. OAuth wird noch nicht unterstützt."))
@@ -276,7 +281,10 @@ struct RecordingView: View {
                     ScrollView([.vertical, .horizontal]) {
                         Text(message.text).font(.system(.body, design: .monospaced))
                             .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                    }.frame(minWidth: 240, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    }
+                    .defaultScrollAnchor(.topLeading)
+                    .id(message.id)
+                    .frame(minWidth: 240, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 } else {
                     ContentUnavailableView(t("Keine Nachricht ausgewählt"), systemImage: "text.alignleft")
                         .frame(minWidth: 240, maxWidth: .infinity, maxHeight: .infinity)
@@ -284,7 +292,7 @@ struct RecordingView: View {
             }.background(Color.studioSurface, in: .rect(cornerRadius: 6))
             Text(t("Die Anzeige zeigt bis zu 2.000 Nachrichten. Die Datei liegt im temporären Ordner und kann vom System entfernt werden."))
                 .font(.caption).foregroundStyle(.secondary)
-        }.padding(20)
+        }.padding(20).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func openFile() {
