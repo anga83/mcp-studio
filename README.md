@@ -30,6 +30,18 @@ open "dist/MCP Studio.app"
 
 The build produces a locally ad-hoc signed app for the build machine’s architecture. The app bundle includes a local demo server. Run the tests with `swift test`.
 
+## Experimental stdio recording
+
+The recording branch includes an initial command-line relay for local stdio servers. Configure the MCP client to launch the bundled `Contents/MacOS/MCPRecorder` executable instead of its normal server command, with arguments `--log`, an absolute path to a **new** capture file, `--`, the server executable's absolute path, and the server's usual arguments. The client's existing environment and working directory are inherited by the server. For example:
+
+```text
+MCPRecorder --log /path/to/new-capture.jsonl -- /absolute/path/to/server server-argument
+```
+
+The client must be reconnected through this relay; it cannot attach to an existing session. Every launch needs a different, non-existent capture path. The file is created with owner-only permissions and contains JSON lines with timestamps, directions and base64-encoded byte chunks. Chunks are not necessarily complete MCP messages; concatenate decoded chunks in order for each direction. Server stderr is forwarded to the client and is not captured. The relay reports recording errors on stderr; a failed write leaves an incomplete capture. Captures contain unredacted traffic, potentially including sensitive data; remove them when no longer needed.
+
+This is the first implementation step: there is no viewer or profile integration in the app yet, and HTTP/HTTPS proxying and OAuth are not implemented. Test the relay after a debug build with `python3 Tests/test_recorder.py`.
+
 ## Explore a server
 
 1. Open **City Archive** for a demo or use **+** to add your own server.

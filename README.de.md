@@ -1,5 +1,17 @@
 # MCP Studio
 
+## Experimentelle stdio-Aufzeichnung
+
+Dieser Branch enthält einen ersten Vermittler für lokale stdio-Server. Konfiguriere den MCP-Client so, dass er statt des Serverprogramms die ausführbare Datei `Contents/MacOS/MCPRecorder` aus dem App-Bundle startet. Die Argumente sind `--log`, der absolute Pfad zu einer **neuen** Aufzeichnungsdatei, `--`, der absolute Pfad zum Serverprogramm und dessen übliche Argumente. Der Server übernimmt die Umgebung und das Arbeitsverzeichnis des Clients. Beispiel:
+
+```text
+MCPRecorder --log /pfad/zur/neuen-aufzeichnung.jsonl -- /absoluter/pfad/zum/server server-argument
+```
+
+Der Client muss über den Vermittler neu verbunden werden; eine bestehende Sitzung lässt sich nicht übernehmen. Jeder Start benötigt einen anderen, noch nicht vorhandenen Dateipfad. Die Datei wird nur für den eigenen Benutzer les- und schreibbar angelegt und enthält JSON-Zeilen mit Zeitstempel, Richtung und Base64-kodierten Datenblöcken. Ein Block entspricht nicht unbedingt einer vollständigen MCP-Nachricht; zur Auswertung müssen die dekodierten Blöcke je Richtung in Reihenfolge zusammengesetzt werden. Die Fehlerausgabe des Servers wird an den Client weitergereicht und nicht aufgezeichnet. Schreibfehler meldet der Vermittler über stderr; die Aufzeichnung ist dann unvollständig. Die Mitschnitte enthalten ungeschwärzte Daten und möglicherweise vertrauliche Informationen; lösche sie, wenn sie nicht mehr benötigt werden.
+
+Dies ist der erste Implementierungsschritt: Eine Anzeige und Profilintegration in der App sowie HTTP-/HTTPS-Proxy und OAuth fehlen noch. Der Vermittler lässt sich nach einem Debug-Build mit `python3 Tests/test_recorder.py` testen.
+
 <img src=".github/app-icon.png" alt="App-Icon von MCP Studio" width="128">
 
 [English](README.md)

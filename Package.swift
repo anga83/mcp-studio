@@ -7,12 +7,14 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [
         .executable(name: "MCPStudio", targets: ["MCPStudio"]),
-        .executable(name: "MCPDemo", targets: ["MCPDemo"])
+        .executable(name: "MCPDemo", targets: ["MCPDemo"]),
+        .executable(name: "MCPRecorder", targets: ["MCPRecorder"])
     ],
     targets: [
         .target(name: "MCPCore", resources: [.process("Resources")]),
         .executableTarget(name: "MCPStudio", dependencies: ["MCPCore"]),
         .executableTarget(name: "MCPDemo", dependencies: ["MCPCore"]),
+        .executableTarget(name: "MCPRecorder"),
         .testTarget(name: "MCPCoreTests", dependencies: ["MCPCore", "MCPDemo"], resources: [.copy("Fixtures")])
     ]
 )
