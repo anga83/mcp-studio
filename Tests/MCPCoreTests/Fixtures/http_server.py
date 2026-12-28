@@ -44,6 +44,16 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized():
             return
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path == "/stream":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            self.wfile.write(b'data: {"jsonrpc":"2.0","method":"notifications/progress"}\n\n')
+            self.wfile.flush()
+            time.sleep(1.5)
+            self.wfile.write(b'data: {"jsonrpc":"2.0","id":1,"result":{}}\n\n')
+            self.wfile.flush()
+            return
         method = body["method"]
         request_id = body.get("id")
         params = body.get("params", {})

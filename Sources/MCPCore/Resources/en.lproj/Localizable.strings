@@ -273,3 +273,15 @@
 "Die Aufzeichnung enthält einen ungültigen Datenblock." = "The recording contains an invalid data block.";
 "Eine aufgezeichnete Nachricht überschreitet 32 MB." = "A recorded message exceeds 32 MB.";
 "Ein Aufzeichnungsblock überschreitet 32 MB." = "A recording block exceeds 32 MB.";
+"MCP-Verkehr eines externen Clients untersuchen" = "Inspect MCP traffic from an external client";
+"Die bisherige Datei bleibt erhalten. Ein laufender HTTP-Proxy wird beendet; stdio-Clients können weiter in ihre bisherige Datei schreiben." = "The previous file remains available. A running HTTP proxy will stop; stdio clients may continue writing to their previous file.";
+"HTTP-Proxy beenden?" = "Stop HTTP proxy?";
+"Proxy beenden und Datei öffnen" = "Stop proxy and open file";
+"Aktive Verbindungen über den Proxy werden getrennt." = "Active connections through the proxy will be closed.";
+"Ersetze die Server-URL im Client durch die lokale Proxy-URL und verbinde ihn neu. Zugangsdaten des Clients werden weitergereicht; gespeicherte Profil-Header ergänzen fehlende Header." = "Replace the server URL in the client with the local proxy URL and reconnect. Client credentials are forwarded; saved profile headers fill in missing headers.";
+"Die lokale URL gewährt Zugriff auf diesen Proxy. Mitschnitte können vertrauliche Daten enthalten. OAuth wird noch nicht unterstützt." = "The local URL grants access to this proxy. Recordings may contain sensitive data. OAuth is not yet supported.";
+"Proxy läuft" = "Proxy running";
+"Proxy beendet" = "Proxy stopped";
+"Proxy beenden" = "Stop proxy";
+"Die Anzeige zeigt bis zu 2.000 Nachrichten. Die Datei liegt im temporären Ordner und kann vom System entfernt werden." = "The display shows up to 2,000 messages. The file is in the temporary folder and may be removed by the system.";
+"Die Aufzeichnung ist unvollständig." = "The recording is incomplete.";

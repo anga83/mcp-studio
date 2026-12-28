@@ -78,6 +78,106 @@ struct MCPTests {
         await session.close()
     }
 
+    @Test(arguments: ["modern", "legacy"])
+    func recordingHTTPProxy(era: String) async throws {
+        let fixture = try Fixture()
+        defer { fixture.stop() }
+        let target = try #require(URL(string: "http://127.0.0.1:\(fixture.port)/\(era)"))
+        let capture = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".jsonl")
+        defer { try? FileManager.default.removeItem(at: capture) }
+        let proxy = try RecordingHTTPProxy(endpoint: target,
+            headers: ["Authorization": "Bearer fixture", "X-Key": "fixture-key"], capture: capture)
+        defer { proxy.stop() }
+        let address = try await proxy.start()
+        let session = try MCPSession(endpoint: address)
+        do { try await exerciseHTTP(session, era: era) }
+        catch { await session.close(); throw error }
+        await session.close()
+        var parser = RecordingParser()
+        let messages = try parser.append(Data(contentsOf: capture))
+        #expect(messages.contains { $0.direction == "client_to_server" && $0.json?["method"] == .string("tools/call") })
+        #expect(messages.contains { $0.direction == "server_to_client" && $0.json?["method"] == .string("notifications/progress") })
+        #expect(messages.contains { $0.direction == "server_to_client" && $0.json?["result"] != nil })
+        let raw = try String(contentsOf: capture, encoding: .utf8)
+        #expect(!raw.contains("Bearer fixture"))
+        var malicious = URLRequest(url: address)
+        malicious.setValue("https://example.com", forHTTPHeaderField: "Origin")
+        let (_, blocked) = try await URLSession.shared.data(for: malicious)
+        #expect((blocked as? HTTPURLResponse)?.statusCode == 400)
+        var unauthorized = URLRequest(url: address)
+        unauthorized.setValue("Bearer wrong", forHTTPHeaderField: "Authorization")
+        let (_, authResponse) = try await URLSession.shared.data(for: unauthorized)
+        #expect((authResponse as? HTTPURLResponse)?.statusCode == 401)
+        let wrong = address.deletingLastPathComponent().appendingPathComponent("wrong")
+        let (_, rejected) = try await URLSession.shared.data(from: wrong)
+        #expect((rejected as? HTTPURLResponse)?.statusCode == 400)
+    }
+
+    @Test func recordingHTTPStreamsWithoutBuffering() async throws {
+        let fixture = try Fixture()
+        defer { fixture.stop() }
+        let target = try #require(URL(string: "http://127.0.0.1:\(fixture.port)/stream"))
+        let capture = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".jsonl")
+        defer { try? FileManager.default.removeItem(at: capture) }
+        let proxy = try RecordingHTTPProxy(endpoint: target,
+            headers: ["Authorization": "Bearer fixture", "X-Key": "fixture-key"], capture: capture)
+        defer { proxy.stop() }
+        let address = try await proxy.start()
+        var request = URLRequest(url: address)
+        request.httpMethod = "POST"
+        request.httpBody = Data("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\"}".utf8)
+        let start = Date()
+        let (bytes, _) = try await URLSession.shared.bytes(for: request)
+        var firstEvent = Data()
+        for try await byte in bytes {
+            firstEvent.append(byte)
+            if firstEvent.suffix(2) == Data([10, 10]) { break }
+        }
+        #expect(Date().timeIntervalSince(start) < 1.2)
+        #expect(String(decoding: firstEvent, as: UTF8.self).contains("notifications/progress"))
+        bytes.task.cancel()
+    }
+
+    @Test func recordingHTTPAcceptsChunkedRequests() async throws {
+        let fixture = try Fixture()
+        defer { fixture.stop() }
+        let target = try #require(URL(string: "http://127.0.0.1:\(fixture.port)/stream"))
+        let capture = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".jsonl")
+        defer { try? FileManager.default.removeItem(at: capture) }
+        let proxy = try RecordingHTTPProxy(endpoint: target,
+            headers: ["Authorization": "Bearer fixture", "X-Key": "fixture-key"], capture: capture)
+        defer { proxy.stop() }
+        let address = try await proxy.start()
+        let script = """
+        import socket, sys
+        port, path = int(sys.argv[1]), sys.argv[2]
+        s = socket.create_connection(('127.0.0.1', port), timeout=5)
+        s.sendall((f'POST {path} HTTP/1.1\\r\\nHost: 127.0.0.1:{port}\\r\\nTransfer-Encoding: chunked\\r\\nContent-Type: application/json\\r\\n\\r\\n').encode())
+        for part in (b'{"jsonrpc":', b'"2.0","id":1}',):
+            s.sendall(f'{len(part):x}\\r\\n'.encode() + part + b'\\r\\n')
+        s.sendall(b'0\\r\\n\\r\\n')
+        out = b''
+        while True:
+            data = s.recv(4096)
+            if not data: break
+            out += data
+        sys.stdout.buffer.write(out)
+        """
+        let child = Process()
+        let output = Pipe()
+        child.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        child.arguments = ["-c", script, String(try #require(address.port)), address.path]
+        child.standardOutput = output
+        try child.run()
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        child.waitUntilExit()
+        #expect(child.terminationStatus == 0)
+        #expect(String(decoding: data, as: UTF8.self).contains("HTTP/1.1 200"))
+        var parser = RecordingParser()
+        let recorded = try parser.append(Data(contentsOf: capture))
+        #expect(recorded.contains { $0.direction == "client_to_server" && $0.json?["id"] == .integer(1) })
+    }
+
     private func exerciseHTTP(_ session: MCPSession, era: String) async throws {
         let information = try await session.connect()
         #expect(information.version == (era == "modern" ? MCPVersion.modern : MCPVersion.legacy[0]))

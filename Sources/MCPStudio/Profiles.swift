@@ -77,7 +77,7 @@ struct Profile: Codable, Identifiable, Equatable {
     }
 }
 
-struct Credentials: Codable, Equatable {
+struct Credentials: Codable, Equatable, Sendable {
     var token = ""
     var headers: [String: String] = [:]
     var environment: [String: String] = [:]
