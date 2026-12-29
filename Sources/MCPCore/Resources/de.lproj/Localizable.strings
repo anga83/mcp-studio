@@ -243,3 +243,9 @@
 "Über das Archiv" = "Über das Archiv";
 "älteste" = "älteste";
 "„%@“ und seine lokal gespeicherten Zugangsdaten werden entfernt." = "„%@“ und seine lokal gespeicherten Zugangsdaten werden entfernt.";
+"Zugangsdaten für „%@“" = "Zugangsdaten für „%@“";
+"macOS benötigt eine Freigabe für die gespeicherten Zugangsdaten. Alternativ kannst du hier die Zugangsdaten des Servers einmalig eingeben. Sie werden nicht gespeichert." = "macOS benötigt eine Freigabe für die gespeicherten Zugangsdaten. Alternativ kannst du hier die Zugangsdaten des Servers einmalig eingeben. Sie werden nicht gespeichert.";
+"Wenn du den Schlüsselbund verwendest, kann macOS nach deinem Schlüsselbundpasswort fragen." = "Wenn du den Schlüsselbund verwendest, kann macOS nach deinem Schlüsselbundpasswort fragen.";
+"Schlüsselbund verwenden …" = "Schlüsselbund verwenden …";
+"Einmal verwenden" = "Einmal verwenden";
+"Gib die Zugangsdaten für den Server ein." = "Gib die Zugangsdaten für den Server ein.";

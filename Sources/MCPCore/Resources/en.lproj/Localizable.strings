@@ -285,3 +285,9 @@
 "Proxy beenden" = "Stop proxy";
 "Die Anzeige zeigt bis zu 2.000 Nachrichten. Die Datei liegt im temporären Ordner und kann vom System entfernt werden." = "The display shows up to 2,000 messages. The file is in the temporary folder and may be removed by the system.";
 "Die Aufzeichnung ist unvollständig." = "The recording is incomplete.";
+"Zugangsdaten für „%@“" = "Credentials for “%@”";
+"macOS benötigt eine Freigabe für die gespeicherten Zugangsdaten. Alternativ kannst du hier die Zugangsdaten des Servers einmalig eingeben. Sie werden nicht gespeichert." = "macOS needs permission to read the saved credentials. You can enter the server credentials for this connection only. They won’t be saved.";
+"Wenn du den Schlüsselbund verwendest, kann macOS nach deinem Schlüsselbundpasswort fragen." = "If you use Keychain, macOS may ask for your keychain password.";
+"Schlüsselbund verwenden …" = "Use Keychain…";
+"Einmal verwenden" = "Use Once";
+"Gib die Zugangsdaten für den Server ein." = "Enter the server credentials.";

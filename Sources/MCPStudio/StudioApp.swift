@@ -96,8 +96,16 @@ struct StudioWindow: View {
             if model.profile?.isDemo == true { model.connect() }
         }
         .onDisappear { model.disconnect() }
-        .sheet(item: $editor) { profile in
-            ProfileEditor(profile: profile, credentials: credentials, onSave: model.save)
+        .sheet(item: $editor, onDismiss: { credentials = Credentials() }) { profile in
+            ProfileEditor(profile: profile, credentials: credentials) { saved, updated in
+                try model.save(saved, credentials: updated, originalCredentials: credentials)
+            }
+        }
+        .sheet(item: $model.pendingConnection) { profile in
+            ConnectionCredentials(profile: profile) { secrets in
+                guard model.profile == profile else { return }
+                model.connect(using: secrets)
+            }
         }
         .confirmationDialog(t("Serverprofil entfernen?"), isPresented: Binding(
             get: { delete != nil }, set: { if !$0 { delete = nil } }
@@ -295,7 +303,7 @@ struct StudioWindow: View {
                 } else if model.connecting {
                     HStack { ProgressView().controlSize(.small); Text(t("Server wird verbunden …")) }
                 } else {
-                    Button(action: model.connect) { Label(t("Server verbinden"), systemImage: "play.circle") }
+                    Button { model.connect() } label: { Label(t("Server verbinden"), systemImage: "play.circle") }
                         .buttonStyle(.borderedProminent)
                 }
             }
@@ -382,7 +390,8 @@ struct StudioWindow: View {
 
     private func openEditor(_ profile: Profile) {
         do {
-            credentials = try ProfileStorage.credentials(profile.id)
+            credentials = model.profiles.contains(where: { $0.id == profile.id })
+                ? try ProfileStorage.credentials(profile.id, allowInteraction: true) : Credentials()
             editor = profile
         } catch { model.issue = .error(error) }
     }

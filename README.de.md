@@ -17,7 +17,9 @@ Voraussetzungen sind macOS 14 oder neuer und die Xcode Command Line Tools mit Sw
 open "dist/MCP Studio.app"
 ```
 
-Der Build erzeugt eine lokal ad-hoc signierte App für die Architektur des Build-Rechners. Das App-Bundle enthält auch den lokalen Demo-Server. Tests laufen mit `swift test`.
+Der Build erzeugt standardmäßig eine lokal ad hoc signierte App für die Architektur des Build-Rechners. Das App-Bundle enthält auch den lokalen Demo-Server. Tests laufen mit `swift test`.
+
+Bei Ad-hoc-Signaturen kann macOS nach einem Update erneut eine Freigabe für den Schlüsselbund verlangen. Wenn du ein Code-Signing-Zertifikat besitzt, setze die Umgebungsvariable `MCP_STUDIO_SIGNING_IDENTITY` beim Bauen auf den Namen oder SHA-1-Fingerabdruck der Signieridentität. Verwende für Folgeversionen dieselbe Identität. Beim Wechsel der Signatur können vorhandene Einträge eine neue Freigabe erfordern.
 
 Der Workflow **Build macOS app** läuft bei Pushes auf `main`, für Pull Requests und auf manuellen Start. Nach einem erfolgreichen Lauf steht in GitHub unter **Actions** das ZIP-Artefakt **MCP-Studio-macOS-arm64.zip** mit der Apple-Silicon-App bereit.
 
@@ -32,6 +34,8 @@ Der Workflow **Build macOS app** läuft bei Pushes auf `main`, für Pull Request
 Die App wählt Deutsch oder Englisch anhand der bevorzugten Systemsprachen. Sind beide nicht aufgeführt, startet sie auf Englisch. Unter **MCP Studio → Einstellungen → Sprache** kannst du Deutsch, Englisch oder die Systemsprache auswählen. Über das Kontextmenü des Stadtarchivs lässt sich der Demo-Server ausblenden. Unter **Einstellungen → Demo-Server anzeigen** kannst du ihn wiederherstellen.
 
 Serverprofile liegen in den lokalen App-Einstellungen. Bearer-Token, Headerwerte und Werte von Umgebungsvariablen liegen im macOS-Schlüsselbund. Zugangsdaten für lokale Server gehören in Umgebungsvariablen, da Argumente als Teil des Profils gespeichert werden.
+
+Beim Verbinden und beim Start einer HTTP-Aufzeichnung liest MCP Studio die Zugangsdaten ohne Passwortdialog. Fehlt die Freigabe, gib die Serverdaten ein und wähle **Einmal verwenden**. Die Eingabe gilt nur für diese Verbindung oder Aufzeichnung. Der gespeicherte Eintrag bleibt unverändert. Über **Schlüsselbund verwenden …** kannst du stattdessen die gespeicherten Daten abrufen. Dabei sowie beim Bearbeiten oder Entfernen eines Profils kann macOS nach dem Schlüsselbundpasswort fragen.
 
 ## MCP-Kommunikation aufzeichnen
 

@@ -84,8 +84,11 @@ struct Credentials: Codable, Equatable, Sendable {
 }
 
 enum ProfileStorage {
+    struct AuthorizationRequired: Error {}
+
     private static let key = "serverProfiles.v1"
     private static let service = "de.mcpstudio.app.credentials"
+    private static let keychainLock = NSLock()
 
     static func load() throws -> [Profile] {
         guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
@@ -104,12 +107,43 @@ enum ProfileStorage {
         ]
     }
 
-    static func credentials(_ id: UUID) throws -> Credentials {
+    // The file-based login keychain ignores LAContext's interaction setting.
+    // Its UI flag is process-wide, so serialize our reads and writes and
+    // restore the previous value before releasing the lock.
+    private static func withKeychainUI<T>(allowed: Bool, _ action: () throws -> T) throws -> T {
+        try keychainLock.withLock {
+            if allowed { return try action() }
+            var previous: DarwinBoolean = false
+            try check(SecKeychainGetUserInteractionAllowed(&previous))
+            try check(SecKeychainSetUserInteractionAllowed(false))
+            defer { SecKeychainSetUserInteractionAllowed(previous.boolValue) }
+            return try action()
+        }
+    }
+
+    static func connectionCredentials(for profile: Profile, supplied: Credentials?) async throws -> Credentials {
+        if let supplied { return supplied }
+        if profile.isDemo { return Credentials() }
+        return try await Task.detached {
+            try credentials(profile.id, allowInteraction: false)
+        }.value
+    }
+
+    static func credentials(_ id: UUID, allowInteraction: Bool) throws -> Credentials {
         var parameters = query(id)
         parameters[kSecReturnData as String] = true
         parameters[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
-        let status = SecItemCopyMatching(parameters as CFDictionary, &item)
+        let status = try withKeychainUI(allowed: allowInteraction) {
+            SecItemCopyMatching(parameters as CFDictionary, &item)
+        }
+        if !allowInteraction {
+            switch status {
+            case errSecAuthFailed, errSecInteractionNotAllowed, errSecInteractionRequired, errSecUserCanceled:
+                throw AuthorizationRequired()
+            default: break
+            }
+        }
         if status == errSecItemNotFound { return Credentials() }
         try check(status)
         guard let item = item as? Data else { throw MCPFailure.configuration("Die Zugangsdaten im Schlüsselbund haben ein ungültiges Format.") }
@@ -121,14 +155,16 @@ enum ProfileStorage {
         let data = try JSONEncoder().encode(credentials)
         var parameters = query(id)
         let updates = [kSecValueData as String: data]
-        let status = SecItemUpdate(parameters as CFDictionary, updates as CFDictionary)
-        if status != errSecItemNotFound { try check(status); return }
-        parameters[kSecValueData as String] = data
-        try check(SecItemAdd(parameters as CFDictionary, nil))
+        try keychainLock.withLock {
+            let status = SecItemUpdate(parameters as CFDictionary, updates as CFDictionary)
+            if status != errSecItemNotFound { try check(status); return }
+            parameters[kSecValueData as String] = data
+            try check(SecItemAdd(parameters as CFDictionary, nil))
+        }
     }
 
     static func deleteCredentials(_ id: UUID) throws {
-        let status = SecItemDelete(query(id) as CFDictionary)
+        let status = keychainLock.withLock { SecItemDelete(query(id) as CFDictionary) }
         if status != errSecItemNotFound { try check(status) }
     }
 

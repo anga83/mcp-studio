@@ -106,13 +106,13 @@ struct ProfileEditor: View {
             case .http:
                 guard !profile.endpoint.isEmpty else { throw MCPFailure.configuration("Gib die MCP-Endpunkt-URL ein.") }
                 secrets.token = token.trimmingCharacters(in: .whitespacesAndNewlines)
-                secrets.headers = try dictionary(headers, caseInsensitive: true)
+                secrets.headers = try SecretField.dictionary(headers, caseInsensitive: true)
                 profile.executable = ""
                 profile.arguments = []
                 profile.directory = ""
             case .stdio:
                 guard !profile.executable.isEmpty else { throw MCPFailure.configuration("Wähle die ausführbare Datei.") }
-                secrets.environment = try dictionary(variables, caseInsensitive: false)
+                secrets.environment = try SecretField.dictionary(variables, caseInsensitive: false)
                 profile.endpoint = ""
             }
             try onSave(profile, secrets)
@@ -120,7 +120,98 @@ struct ProfileEditor: View {
         } catch { self.error = .error(error) }
     }
 
-    private func dictionary(_ fields: [SecretField], caseInsensitive: Bool) throws -> [String: String] {
+    private static func fields(_ values: [String: String]) -> [SecretField] {
+        values.sorted { $0.key < $1.key }.map { SecretField(key: $0.key, value: $0.value) }
+    }
+}
+
+struct ConnectionCredentials: View {
+    @Environment(\.studioLanguage) private var t
+    @Environment(\.dismiss) private var dismiss
+    @StudioState private var token = ""
+    @StudioState private var fields: [SecretField] = []
+    @StudioState private var error: StudioMessage?
+    @StudioState private var requestingAccess = false
+    let profile: Profile
+    let onConnect: (Credentials) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(t("Zugangsdaten für „%@“", profile.name)).font(.title2.weight(.semibold))
+            Text(profile.transport == .http ? profile.endpoint : profile.executable)
+                .font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+            if profile.usesCleartextHTTP {
+                Label(t("Diese URL verwendet HTTP ohne TLS."), systemImage: "lock.open").foregroundStyle(.orange)
+            }
+            Text(t("macOS benötigt eine Freigabe für die gespeicherten Zugangsdaten. Alternativ kannst du hier die Zugangsdaten des Servers einmalig eingeben. Sie werden nicht gespeichert."))
+                .fixedSize(horizontal: false, vertical: true)
+            Form {
+                if profile.transport == .http {
+                    SecureField(t("Bearer-Token"), text: $token, prompt: Text(t("Optional")))
+                    SecretFields(title: t("HTTP-Header"), placeholder: "X-API-Key", fields: $fields)
+                } else {
+                    SecretFields(title: t("Umgebungsvariablen"), placeholder: "API_KEY", fields: $fields)
+                }
+            }
+            .formStyle(.grouped)
+            .frame(height: 160)
+            if let error {
+                Label(error.resolved(in: t), systemImage: "exclamationmark.circle").foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text(t("Wenn du den Schlüsselbund verwendest, kann macOS nach deinem Schlüsselbundpasswort fragen."))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Button(t("Schlüsselbund verwenden …")) { requestAccess() }
+                Spacer()
+                Button(t("Abbrechen")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(t("Einmal verwenden")) { useOnce() }
+                    .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(22)
+        .frame(width: 570)
+        .disabled(requestingAccess)
+        .interactiveDismissDisabled(requestingAccess)
+    }
+
+    private func useOnce() {
+        do {
+            let http = profile.transport == .http
+            let values = try SecretField.dictionary(fields, caseInsensitive: http)
+            let secrets = http ? Credentials(token: token.trimmingCharacters(in: .whitespacesAndNewlines), headers: values)
+                               : Credentials(environment: values)
+            guard secrets != Credentials() else {
+                error = "Gib die Zugangsdaten für den Server ein."
+                return
+            }
+            onConnect(secrets)
+            dismiss()
+        } catch { self.error = .error(error) }
+    }
+
+    private func requestAccess() {
+        requestingAccess = true
+        let id = profile.id
+        Task {
+            defer { requestingAccess = false }
+            do {
+                let secrets = try await Task.detached {
+                    try ProfileStorage.credentials(id, allowInteraction: true)
+                }.value
+                onConnect(secrets)
+                dismiss()
+            } catch { self.error = .error(error) }
+        }
+    }
+}
+
+private struct SecretField: Identifiable {
+    let id = UUID()
+    var key = ""
+    var value = ""
+
+    static func dictionary(_ fields: [SecretField], caseInsensitive: Bool) throws -> [String: String] {
         var result: [String: String] = [:]
         var names = Set<String>()
         for field in fields {
@@ -134,16 +225,6 @@ struct ProfileEditor: View {
         }
         return result
     }
-
-    private static func fields(_ values: [String: String]) -> [SecretField] {
-        values.sorted { $0.key < $1.key }.map { SecretField(key: $0.key, value: $0.value) }
-    }
-}
-
-private struct SecretField: Identifiable {
-    let id = UUID()
-    var key = ""
-    var value = ""
 }
 
 private struct SecretFields: View {

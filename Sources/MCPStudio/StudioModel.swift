@@ -31,6 +31,7 @@ final class StudioModel {
     var selection: String? = "overview"
     var query = ""
     var issue: StudioMessage?
+    var pendingConnection: Profile?
     private var session: MCPSession?
     private var connectionTask: Task<Void, Never>?
     private var runTask: Task<Void, Never>?
@@ -67,15 +68,18 @@ final class StudioModel {
         if !visible, profile?.isDemo == true { select(profiles.first) }
     }
 
-    func save(_ saved: Profile, credentials: Credentials) throws {
-        let originalCredentials = try ProfileStorage.credentials(saved.id)
-        try ProfileStorage.saveCredentials(credentials, for: saved.id)
+    func save(_ saved: Profile, credentials: Credentials, originalCredentials: Credentials) throws {
+        if credentials != originalCredentials {
+            try ProfileStorage.saveCredentials(credentials, for: saved.id)
+        }
         var updated = profiles
         if let index = profiles.firstIndex(where: { $0.id == saved.id }) { updated[index] = saved }
         else { updated.append(saved) }
         do { try ProfileStorage.save(updated) }
         catch {
-            try? ProfileStorage.saveCredentials(originalCredentials, for: saved.id)
+            if credentials != originalCredentials {
+                try? ProfileStorage.saveCredentials(originalCredentials, for: saved.id)
+            }
             throw error
         }
         profiles = updated
@@ -84,7 +88,7 @@ final class StudioModel {
             profile = saved
             clearCatalog()
         } else { select(saved) }
-        connect()
+        connect(using: credentials)
     }
 
     func remove(_ removed: Profile) {
@@ -99,7 +103,7 @@ final class StudioModel {
         } catch { issue = .error(error) }
     }
 
-    func connect() {
+    func connect(using credentials: Credentials? = nil) {
         guard let current = profile, !connected, !connecting else { return }
         connecting = true
         issue = nil
@@ -111,10 +115,10 @@ final class StudioModel {
             guard let self else { return }
             var candidate: MCPSession?
             do {
-                let secrets = current.isDemo ? Credentials() : try ProfileStorage.credentials(current.id)
+                let secrets = try await ProfileStorage.connectionCredentials(for: current, supplied: credentials)
+                try Task.checkCancellation()
                 let wire = try current.session(secrets: secrets, language: language)
                 candidate = wire
-                try Task.checkCancellation()
                 let information = try await wire.connect()
                 let catalog = try await wire.catalog()
                 try Task.checkCancellation()
@@ -128,12 +132,15 @@ final class StudioModel {
                 await candidate?.close()
                 guard self.generation == generation else { return }
                 self.connecting = false
-                if !(error is CancellationError) { self.issue = current.connectionIssue(error) }
+                if error is ProfileStorage.AuthorizationRequired {
+                    self.pendingConnection = current
+                } else if !(error is CancellationError) { self.issue = current.connectionIssue(error) }
             }
         }
     }
 
     func disconnect() {
+        pendingConnection = nil
         generation = UUID()
         connectionTask?.cancel()
         connectionTask = nil

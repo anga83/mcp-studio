@@ -29,7 +29,9 @@ cd mcp-studio
 open "dist/MCP Studio.app"
 ```
 
-The build produces a locally ad-hoc signed app for the build machine’s architecture. The app bundle includes a local demo server. Run the tests with `swift test`.
+By default, the build produces a locally ad-hoc signed app for the build machine’s architecture. The app bundle includes a local demo server. Run the tests with `swift test`.
+
+With ad hoc signing, macOS may require fresh Keychain approval after an update. If you have a code signing certificate, set the `MCP_STUDIO_SIGNING_IDENTITY` environment variable to the signing identity’s name or SHA-1 fingerprint when building. Use the same identity for subsequent builds. Switching identities may require authorizing existing items again.
 
 ## Record MCP traffic
 
@@ -62,6 +64,8 @@ Test the relay after a debug build with `python3 Tests/test_recorder.py`.
 The app selects German or English from your preferred system languages and falls back to English. Choose a language or follow the system under **MCP Studio → Settings → Language**. To hide City Archive, use its context menu. Restore it with **Show demo server** in Settings.
 
 Server profiles are stored in local app preferences. Bearer tokens, HTTP header values, and environment variable values are stored in the macOS Keychain. Pass credentials for local servers through environment variables because command arguments are stored with the profile.
+
+When connecting or starting an HTTP recording, MCP Studio tries to read credentials without a password prompt. If macOS requires permission, enter the server credentials and choose **Use Once**. They apply only to this connection or recording and leave the saved item unchanged. To retrieve the saved credentials instead, choose **Use Keychain…**. macOS may ask for your keychain password when you choose this option or when you edit or remove a profile.
 
 ## MCP compatibility
 

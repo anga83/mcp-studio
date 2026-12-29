@@ -14,6 +14,7 @@ final class RecordingModel {
     var proxyURL: URL?
     var proxyRunning = false
     var starting = false
+    var pendingRecording: Profile?
     var messages: [RecordingParser.Message] = []
     var selected: UUID?
     var issue: String?
@@ -21,12 +22,14 @@ final class RecordingModel {
     private var parser = RecordingParser()
     private var proxy: RecordingHTTPProxy?
 
-    func prepare(_ profile: Profile, language: StudioLanguage) async {
+    func prepare(_ profile: Profile, language: StudioLanguage, using supplied: Credentials? = nil) async {
         guard !starting else { return }
         starting = true
         defer { starting = false }
-        stopProxy()
         do {
+            let credentials = profile.transport == .http
+                ? try await ProfileStorage.connectionCredentials(for: profile, supplied: supplied) : Credentials()
+            stopProxy()
             guard let executableDirectory = Bundle.main.executableURL?.deletingLastPathComponent() else {
                 throw CocoaError(.fileNoSuchFile)
             }
@@ -44,8 +47,6 @@ final class RecordingModel {
             var newProxyURL: URL?
             if profile.transport == .http {
                 guard let target = URL(string: profile.endpoint) else { throw CocoaError(.fileReadInvalidFileName) }
-                let profileID = profile.id
-                let credentials = try await Task.detached { try ProfileStorage.credentials(profileID) }.value
                 var headers = credentials.headers
                 if !credentials.token.isEmpty {
                     guard !headers.keys.contains(where: { $0.caseInsensitiveCompare("Authorization") == .orderedSame }) else {
@@ -74,6 +75,8 @@ final class RecordingModel {
             profileID = profile.id
             profileName = profile.displayName(in: language)
             resetReader()
+        } catch is ProfileStorage.AuthorizationRequired {
+            pendingRecording = profile
         } catch { issue = error.localizedDescription }
     }
 
@@ -184,6 +187,11 @@ struct RecordingView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .sheet(item: $recording.pendingRecording) { requested in
+            ConnectionCredentials(profile: requested) { secrets in
+                Task { await recording.prepare(requested, language: t, using: secrets) }
+            }
+        }
         .confirmationDialog(t("Neue Aufzeichnung vorbereiten?"), isPresented: $confirmNew, titleVisibility: .visible) {
             Button(t("Neue Aufzeichnung")) { prepare() }
         } message: {
