@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import MCPCore
 import SwiftUI
 import UniformTypeIdentifiers
@@ -16,6 +17,7 @@ struct Inspector: View {
     var previews: [ContentPreview] = []
     var scrollContext: UUID?
     @StudioState private var mode = Mode.schema
+    @StudioState private var enlargedImage: EnlargedImage?
     @StudioState private var exportError: String?
     @StudioState private var feedback = ""
 
@@ -76,9 +78,10 @@ struct Inspector: View {
             }
         }
         .background(Color.studioSurface)
-        .alert(t("Export fehlgeschlagen"), isPresented: Binding(get: { exportError != nil }, set: {
-            if !$0 { exportError = nil }
-        })) {
+        .sheet(item: $enlargedImage) { preview in
+            imageSheet(preview)
+        }
+        .alert(t("Export fehlgeschlagen"), isPresented: exportFailure(inImageSheet: false)) {
             Button("OK") { exportError = nil }
         } message: { Text(exportError ?? "") }
         .onChange(of: raw) { _, _ in feedback = "" }
@@ -101,6 +104,14 @@ struct Inspector: View {
         let context: UUID?
     }
 
+    private struct EnlargedImage: Identifiable {
+        let id: String
+        let label: String
+        let image: NSImage
+        let data: Data
+        let mimeType: String
+    }
+
     private func previewCard(_ preview: ContentPreview) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(preview.label, systemImage: preview.symbol)
@@ -118,13 +129,65 @@ struct Inspector: View {
                     Image(nsImage: image).resizable().scaledToFit()
                         .frame(maxWidth: 420, maxHeight: 225)
                         .accessibilityLabel(preview.label)
+                    HStack {
+                        Button {
+                            enlargedImage = EnlargedImage(id: preview.id, label: preview.label,
+                                                          image: image, data: data, mimeType: mime)
+                        } label: {
+                            Label(t("Bild vergrößern"), systemImage: "arrow.up.left.and.arrow.down.right")
+                        }
+                        saveImageButton(data, mimeType: mime)
+                    }
                 } else {
                     Text(t("Das Bildformat kann in der Vorschau nicht angezeigt werden.")).font(.caption).foregroundStyle(.secondary)
+                    saveImageButton(data, mimeType: mime)
                 }
             }
         }
         .padding(10)
         .background(Color.studioTint.opacity(0.06), in: .rect(cornerRadius: 6))
+    }
+
+    private func imageSheet(_ preview: EnlargedImage) -> some View {
+        VStack(spacing: 12) {
+            Text(preview.label).font(.headline).lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Image(nsImage: preview.image).resizable().scaledToFit()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityLabel(preview.label)
+            HStack {
+                saveImageButton(preview.data, mimeType: preview.mimeType)
+                Spacer()
+                Button(t("Schließen")) { enlargedImage = nil }
+                    .keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(16)
+        .frame(width: 800, height: 560)
+        .alert(t("Export fehlgeschlagen"), isPresented: exportFailure(inImageSheet: true)) {
+            Button("OK") { exportError = nil }
+        } message: { Text(exportError ?? "") }
+    }
+
+    private func saveImageButton(_ data: Data, mimeType: String) -> some View {
+        Button {
+            let source = CGImageSourceCreateWithData(data as CFData, nil)
+            let detectedType = source.flatMap { CGImageSourceGetType($0) }
+                .flatMap { UTType($0 as String) }
+            let mime = mimeType.prefix { $0 != ";" }.trimmingCharacters(in: .whitespaces)
+            let type = detectedType ?? UTType(mimeType: mime.lowercased(), conformingTo: .image)
+            let basename = t("mcp-bild")
+            let name = type?.preferredFilenameExtension.map { "\(basename).\($0)" } ?? basename
+            export(data, type: type, name: name)
+        } label: {
+            Label(t("Bild speichern …"), systemImage: "square.and.arrow.down")
+        }
+    }
+
+    private func exportFailure(inImageSheet: Bool) -> Binding<Bool> {
+        Binding(get: { exportError != nil && (enlargedImage != nil) == inImageSheet }, set: {
+            if !$0 { exportError = nil }
+        })
     }
 
     private func copy(_ text: String) {
@@ -133,11 +196,17 @@ struct Inspector: View {
     }
 
     private func export(_ text: String, type: UTType, name: String) {
+        export(Data(text.utf8), type: type, name: name)
+    }
+
+    private func export(_ data: Data, type: UTType?, name: String) {
         let save = NSSavePanel()
-        save.allowedContentTypes = [type]
+        if let type, type.preferredFilenameExtension != nil {
+            save.allowedContentTypes = [type]
+        }
         save.nameFieldStringValue = name
         guard save.runModal() == .OK, let url = save.url else { return }
-        do { try Data(text.utf8).write(to: url, options: .atomic); feedback = "Exportiert" }
+        do { try data.write(to: url, options: .atomic); feedback = "Exportiert" }
         catch { exportError = error.localizedDescription }
     }
 }

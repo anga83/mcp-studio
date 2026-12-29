@@ -23,6 +23,10 @@
 "Auswählen …" = "Choose …";
 "Bearer-Token" = "Bearer token";
 "Bild" = "Image";
+"Bild speichern …" = "Save Image …";
+"Bild vergrößern" = "Enlarge Image";
+"Schließen" = "Close";
+"mcp-bild" = "mcp-image";
 "Boolean" = "Boolean";
 "CSV exportieren …" = "Export CSV …";
 "Das Arbeitsverzeichnis existiert nicht." = "The working directory does not exist.";
